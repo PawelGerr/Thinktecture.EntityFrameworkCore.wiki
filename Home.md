@@ -1,16 +1,16 @@
 These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/ef/core/) by a few features to make easier to work with and for easier integration testing or get more performance in some special cases.
 
 Performance:
-* [Contains-check having big collections](CollectionContainsCheck) (SQL Server)
+* [Contains-check having big collections](/Contains%2Dcheck-having-big-collections) (SQL Server)
 
 Convenience
-* [Extension method LeftJoin](LeftJoin)
-* [Changing schema at runtime](ChangingSchemaAtRuntime)
-* [If-Exists / If-Not-Exists checks in migrations](ExistsCheckInMigrations) (SQL Server)
-* [Definition of include-column of an index](IncludeColumns) (SQL Server)
+* [Extension method LeftJoin](/Extension-method-LeftJoin)
+* [Changing schema at runtime](/Changing-schema-at-runtime)
+* [If-Exists / If-Not-Exists checks in migrations](/If%2D\(Not%2D\)Exists-checks-in-migrations) (SQL Server)
+* [Definition of include-column of an index](/Definition-of-include%2Dcolumns-of-an-index) (SQL Server)
 
 Stability:
-* [Value converter for RowVersion columns](RowVersionValueConverter) 
+* [Value converter for RowVersion columns](/Value-converter-for-RowVersion-columns) 
 
 Integration Testing:
-* [Base class for isolation of tests](IntegrationTestsIsolation) (SQL Server)
+* [Base class for isolation of tests](/Base-class-for-isolation-of-tests) (SQL Server)
