@@ -22,7 +22,7 @@ What if we could *Bulk Insert* the IDs into a temp table to be able to `JOIN` wi
 
 ## Use case 2
 
-In the second use case we have a collection of tuples, say a collection of `(customerId, productId)`. In this case the method `Contains` can't help us, we have to use a `JOIN` but joining a query with an in-memory-collection (like a `List<>`) will lead to *downloading* all data from database.
+In the second use case we have a collection of tuples, say a collection of `(customerId, productId)`. In this case the method `Contains` can't help us, we have to use a `JOIN` but joining a query with an in-memory-collection (like a `List<>`) will lead to *downloading* all data from database because the `JOIN` will be done in memory.
 
 ```
 List<(Guid customerId, Guid productId)> tuples = ...;
