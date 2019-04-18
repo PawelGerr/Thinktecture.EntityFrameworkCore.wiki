@@ -74,6 +74,8 @@ var customers = await ctx.Customers
                          .ToListAsync();
 ```
 
+> Remarks: usally, I use `Contains` if the collection has less than 50 values otherwise I use a `JOIN` with a temp table.
+
 ## Solution for *use case 2*
 
 ```
