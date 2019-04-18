@@ -61,7 +61,7 @@ public class DemoDbContext : DbContext
 
 After introduction of the temp table we now may use it as often as needed.
 
-> Remarks: Each call of `BulkInsertTempTableAsync` is using a different temp table name by default so there are no conflicts when using this methods multiple times. For more control over temp table creation and the *bulk insert* via `SqlBulkCopy` provide an instance of type `SqlBulkInsertOptions` as the 2nd parameter.
+> Remarks: Each call of `BulkInsertTempTableAsync` is using a different temp table name by default so there are no conflicts when using this method multiple times. For more control over temp table creation and the *bulk insert* via `SqlBulkCopy` provide an instance of type `SqlBulkInsertOptions` as the 2nd parameter.
 
 ## Solution for *use case 1*
 
