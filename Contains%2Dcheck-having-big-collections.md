@@ -16,7 +16,7 @@ var customers = dbContext.Customers.Where(c => ids.Contains(c.Id));
 ```
 
 In the example above EF Core is translating the `Contains` check to `IN` clause: `WHERE Id IN ('id_1', 'id_2', ...)`. 
-Most of the time using an `IN` clause is not a problem but having a big collection then the transmission of a huge SQL statement and parsing of it will have negative impact on the performance.
+Most of the time using an `IN` clause is not a problem but when having a big collection then the transmission of a huge SQL statement and parsing of it will have negative impact on the performance.
 
 What if we could *Bulk Insert* the IDs into a temp table to be able to `JOIN` with it!?
 
