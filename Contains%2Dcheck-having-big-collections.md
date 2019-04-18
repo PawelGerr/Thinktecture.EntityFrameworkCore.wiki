@@ -35,7 +35,7 @@ var orderItems = ctx.OrderItems.Join(tuples,
 
 ```
 
-Yet again, it would be better to have the tuples in database to `JOIN` the `OrderItems` with it.
+Yet again, it would be better to have the tuples in the database to `JOIN` the `OrderItems` with it.
 
 # Usage
 
