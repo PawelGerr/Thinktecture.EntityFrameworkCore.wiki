@@ -1,4 +1,4 @@
-These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/ef/core/) by a few features to make easier to work with and for easier integration testing or get more performance in some special cases.
+This library extends [Entity Framework Core](https://docs.microsoft.com/en-us/ef/core/) by a few features to make easier to work with and for easier integration testing or get more performance in some special cases.
 
 Performance:
 * [Contains-check having big collections](/Contains%2Dcheck-having-big-collections) (SQL Server)
