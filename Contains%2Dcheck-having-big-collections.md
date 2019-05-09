@@ -39,6 +39,8 @@ Yet again, it would be better to have the tuples in the database to `JOIN` the `
 
 # Usage
 
+The solution for both use cases mentioned above is to *bulk insert* the collection into a temp tables and then perform a `JOIN` with our tables, view or other queries.
+
 Before using a temp table with EF Core we have to *introduce* it to our `DbContext` using the extension method `ConfigureTempTable` with desired column type(s).
 The extension method returns an instance of `QueryTypeBuilder` for further configuration but most of the time there is no need for that.
 
@@ -59,9 +61,7 @@ public class DemoDbContext : DbContext
 }
 ```
 
-After introduction of the temp table we now may use it as often as needed.
-
-> Remarks: Each call of `BulkInsertTempTableAsync` is using a different temp table name by default so there are no conflicts when using this method multiple times. For more control over temp table creation and the *bulk insert* via `SqlBulkCopy` provide an instance of type `SqlBulkInsertOptions` as the 2nd parameter.
+After introduction of the temp tables we now may use them as often as needed.
 
 ## Solution for *use case 1*
 
@@ -74,7 +74,10 @@ var customers = await ctx.Customers
                          .ToListAsync();
 ```
 
-> Remarks: usally, I use `Contains` if the collection has less than 50 values otherwise I use a `JOIN` with a temp table.
+
+> Remarks: Each call of `BulkInsertTempTableAsync` is using a different temp table name by default so there are no conflicts when using this method multiple times. For more control over temp table creation and the *bulk insert* via `SqlBulkCopy` provide an instance of type `SqlBulkInsertOptions` as the 2nd parameter.
+
+> Hint: Usally, I use `Contains` if the collection has less than 50 values otherwise I use a `JOIN` with a temp table.
 
 ## Solution for *use case 2*
 
