@@ -32,7 +32,6 @@ var orderItems = ctx.OrderItems.Join(tuples,
                                      i => new { i.Order.CustomerId, i.ProductId },
                                      t => new { CustomerId = t.customerId, ProductId = t.productId },
                                      (i, t) => i);
-
 ```
 
 Yet again, it would be better to have the tuples in the database to `JOIN` the `OrderItems` with it.
