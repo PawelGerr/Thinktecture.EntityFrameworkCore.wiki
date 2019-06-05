@@ -3,10 +3,13 @@ This library extends [Entity Framework Core](https://docs.microsoft.com/en-us/ef
 Performance:
 * [Contains-check having big collections](/Contains%2Dcheck-having-big-collections) (SQL Server)
 
-Convenience
-* [Extension method LeftJoin](/Extension-method-LeftJoin)
+Features:
+* [RowNumber Support](/RowNumber-Support) (SQL Server)
 * [Changing schema at runtime](/Changing-schema-at-runtime)
 * [If-Exists / If-Not-Exists checks in migrations](/If%2D\(Not%2D\)Exists-checks-in-migrations) (SQL Server)
+
+Convenience:
+* [Extension method LeftJoin](/Extension-method-LeftJoin)
 * [Definition of include-column of an index](/Definition-of-include%2Dcolumns-of-an-index) (SQL Server)
 
 Stability:
