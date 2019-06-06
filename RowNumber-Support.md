@@ -26,41 +26,32 @@ var services = new ServiceCollection()
 1 column only
 
 ```
-DbContext.OrderItems
-         .Select(o => new 
-                      { 
-                            RowNumber = EF.Functions.RowNumber(o.ProductId),
-                            ...
-                      })
-         ...
+DbContext.OrderItems.Select(o => new 
+                     { 
+                        RowNumber = EF.Functions.RowNumber(o.ProductId)
+                     })
 ```
 
 `ORDER BY ... DESC`
 
 ```
-DbContext.OrderItems
-         .Select(o => new 
-                      { 
-                            RowNumber = EF.Functions.RowNumber(EF.Functions.Descending(o.ProductId)),
-                            ...
-                      })
-         ...
+DbContext.OrderItems.Select(o => new 
+                     { 
+                        RowNumber = EF.Functions.RowNumber(EF.Functions.Descending(o.ProductId))
+                     })
 ```
 
 Order by multiple columns
 
 ```
-DbContext.OrderItems
-         .Select(o => new 
-                      { 
-                            RowNumber = EF.Functions.RowNumber(new 
-                                                               { 
-                                                                     o.ProductId, 
-                                                                     _ = EF.Functions.Descending(o.OrderId) 
-                                                               }),
-                            ...
-                      })
-         ...
+DbContext.OrderItems.Select(o => new 
+                     { 
+                        RowNumber = EF.Functions.RowNumber(new 
+                                                           { 
+                                                              o.ProductId, 
+                                                              _ = EF.Functions.Descending(o.OrderId) 
+                                                           })
+                     })
 ```
 
 ### 2.1 RowNumber with `PARTITION BY` and `ORDER BY`
@@ -68,31 +59,25 @@ DbContext.OrderItems
 First parameter defines the `PARTITION BY` part and the second the `ORDER BY` part.
 
 ```
-DbContext.OrderItems
-         .Select(o => new 
-                      { 
-                            RowNumber = EF.Functions.RowNumber(o.ProductId,
-                                                              new 
-                                                               { 
-                                                                     o.OrderId,
-                                                                     o.Count
-                                                               }),
-                            ...
+DbContext.OrderItems.Select(o => new 
+                     { 
+                        RowNumber = EF.Functions.RowNumber(o.ProductId,
+                                                           new 
+                                                           { 
+                                                               o.OrderId,
+                                                               o.Count
+                                                           })
                       })
-         ...
 
 // OR
 
-DbContext.OrderItems
-         .Select(o => new 
-                      { 
-                            RowNumber = EF.Functions.RowNumber(new 
-                                                               { 
-                                                                     o.ProductId, 
-                                                                     o.OrderId 
-                                                               },
-                                                               o.Count),
-                            ...
+DbContext.OrderItems.Select(o => new 
+                     { 
+                        RowNumber = EF.Functions.RowNumber(new 
+                                                           { 
+                                                              o.ProductId, 
+                                                              o.OrderId 
+                                                           },
+                                                           o.Count)
                       })
-         ...
 ```
