@@ -23,4 +23,4 @@ public class MyIntegrationTests : SqlServerDbContextIntegrationTests<DemoDbConte
    }
 ```
 
-See [tests/.../DbContextExtensionsTests/GetMinActiveRowVersionAsync.cs](https://dev.azure.com/pawelgerr/_git/Thinktecture.EntityFrameworkCore?path=%2Ftests%2FThinktecture.EntityFrameworkCore.SqlServer.Tests%2FExtensions%2FDbContextExtensionsTests%2FGetMinActiveRowVersionAsync.cs&version=GBmaster) have an example.
+Examples: [tests/.../DbContextExtensionsTests/GetMinActiveRowVersionAsync.cs](https://dev.azure.com/pawelgerr/_git/Thinktecture.EntityFrameworkCore?path=%2Ftests%2FThinktecture.EntityFrameworkCore.SqlServer.Tests%2FExtensions%2FDbContextExtensionsTests%2FGetMinActiveRowVersionAsync.cs&version=GBmaster)
