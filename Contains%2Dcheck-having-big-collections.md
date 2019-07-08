@@ -40,6 +40,16 @@ Yet again, it would be better to have the tuples in the database to `JOIN` the `
 
 The solution for both use cases mentioned above is to *bulk insert* the collection into a temp tables and then perform a `JOIN` with our tables, view or other queries.
 
+At first we have to add support for temp tables.
+```
+var services = new ServiceCollection() 
+                       .AddDbContext<DemoDbContext>(builder => builder
+                               .UseSqlServer("conn-string", sqlOptions =>
+                                                               {
+                                                                   sqlOptions.AddTempTableSupport();
+                                                               })
+```
+
 Before using a temp table with EF Core we have to *introduce* it to our `DbContext` using the extension method `ConfigureTempTable` with desired column type(s).
 The extension method returns an instance of `QueryTypeBuilder` for further configuration but most of the time there is no need for that.
 
