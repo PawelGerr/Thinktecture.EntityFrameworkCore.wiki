@@ -9,7 +9,7 @@ Features:
 * [If-Exists / If-Not-Exists checks in migrations](/Features/If%2D\(Not%2D\)Exists-checks-in-migrations) (SQL Server)
 
 Convenience:
-* [Extension method LeftJoin](/Extension-method-LeftJoin)
+* [Extension method LeftJoin](/Convenience/Extension-method-LeftJoin)
 * [Definition of include-column of an index](/Definition-of-include%2Dcolumns-of-an-index) (SQL Server)
 
 Stability:
