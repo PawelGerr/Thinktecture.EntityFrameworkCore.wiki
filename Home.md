@@ -1,4 +1,4 @@
-This library extends [Entity Framework Core](https://docs.microsoft.com/en-us/ef/core/) by a few features to make easier to work with and for easier integration testing or get more performance in some special cases.
+This library extends [Entity Framework Core](https://docs.microsoft.com/en-us/ef/core/) by a few features to make easier to work with, for easier integration testing or to get more performance in some special cases.
 
 Performance:
 * [Bulk-Insert (into real- and  temp-tables)](/Bulk%2DInsert-\(into-real%2D-and--temp%2Dtables\)) (SQL Server)
