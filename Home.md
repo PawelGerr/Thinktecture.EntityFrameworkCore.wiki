@@ -13,7 +13,7 @@ Convenience:
 * [Definition of include-column of an index](/Convenience/Definition-of-include%2Dcolumns-of-an-index) (SQL Server)
 
 Stability:
-* [Value converter for RowVersion columns](/Value-converter-for-RowVersion-columns) 
+* [Value converter for RowVersion columns](/Stability/Value-converter-for-RowVersion-columns) 
 
 Integration Testing:
 * [Base class for isolation of tests](/Base-class-for-isolation-of-tests) (SQL Server)
