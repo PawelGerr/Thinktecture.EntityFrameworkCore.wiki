@@ -7,7 +7,7 @@ Required Nuget Package:
 
 Derive from `SqlServerDbContextIntegrationTests<T>` and implement the method `CreateContext`.
 Set the constructor argument `useSharedTables` to `true` to have the tests be executed in a transaction.
-If the code being tested is using a transaction on its own then `useSharedTables` should be set to `false` so new tables are created using randomly generated DB schema to isolate the tests from each other. For this feature the `DbContext` and the migrations must be [schema-aware](/Changing-schema-at-runtime).
+If the code being tested is using a transaction on its own then `useSharedTables` should be set to `false` so new tables are created using randomly generated DB schema to isolate the tests from each other. For this feature the `DbContext` and the migrations must be [schema-aware](/Features/Changing-schema-at-runtime).
 
 ```
 public class MyIntegrationTests : SqlServerDbContextIntegrationTests<DemoDbContext>
