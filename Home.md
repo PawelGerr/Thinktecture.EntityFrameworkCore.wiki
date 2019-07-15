@@ -4,7 +4,7 @@ Performance:
 * [Bulk-Insert (into real- and  temp-tables)](/Performance/Bulk%2DInsert-\(into-real%2D-and--temp%2Dtables\)) (SQL Server)
 
 Features:
-* [RowNumber Support](/RowNumber-Support) (SQL Server)
+* [RowNumber Support](/Features/RowNumber-Support) (SQL Server)
 * [Changing schema at runtime](/Changing-schema-at-runtime)
 * [If-Exists / If-Not-Exists checks in migrations](/If%2D\(Not%2D\)Exists-checks-in-migrations) (SQL Server)
 
