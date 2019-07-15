@@ -16,4 +16,4 @@ Stability:
 * [Value converter for RowVersion columns](/Stability/Value-converter-for-RowVersion-columns) 
 
 Integration Testing:
-* [Base class for isolation of tests](/Base-class-for-isolation-of-tests) (SQL Server)
+* [Base class for isolation of tests](/Stability/Base-class-for-isolation-of-tests) (SQL Server)
