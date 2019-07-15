@@ -61,3 +61,11 @@ var services = new ServiceCollection()
                                                                })
                                ...
 ```
+
+# Remarks
+
+For the change of the schema at runtime we have to replace some standard EF Core components. The replacement of the components is done in `AddSchemaAwareComponents`.
+Following components are replaced:
+* `IModelCustomizer` by `DbSchemaAwareModelCustomizer` (derives from `RelationalModelCustomizer`)
+* `IModelCacheKeyFactory` by `DbSchemaAwareModelCacheKeyFactory`
+* `IMigrationsAssembly` by `DbSchemaAwareMigrationAssembly` (derives from `MigrationsAssembly`)
