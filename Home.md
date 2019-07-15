@@ -6,7 +6,7 @@ Performance:
 Features:
 * [RowNumber Support](/Features/RowNumber-Support) (SQL Server)
 * [Changing schema at runtime](/Features/Changing-schema-at-runtime)
-* [If-Exists / If-Not-Exists checks in migrations](/If%2D\(Not%2D\)Exists-checks-in-migrations) (SQL Server)
+* [If-Exists / If-Not-Exists checks in migrations](/Features/If%2D\(Not%2D\)Exists-checks-in-migrations) (SQL Server)
 
 Convenience:
 * [Extension method LeftJoin](/Extension-method-LeftJoin)
