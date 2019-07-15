@@ -4,5 +4,4 @@ Features
 Base-class-for-isolation-of-tests
 Value-converter-for-RowVersion-columns
 Definition-of-include%2Dcolumns-of-an-index
-If%2D(Not%2D)Exists-checks-in-migrations
 Extension-method-LeftJoin
