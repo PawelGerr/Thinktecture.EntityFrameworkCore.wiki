@@ -9,7 +9,10 @@ Register `ThinktectureSqlServerMigrationsSqlGenerator` with EF.
 var services = new ServiceCollection()
    .AddDbContext<DemoDbContext>(builder => builder
                                            ...
-                                           .ReplaceService<IMigrationsSqlGenerator, ThinktectureSqlServerMigrationsSqlGenerator>());
+                                           .UseSqlServer("conn-string", sqlOptions =>
+                                                                                    {
+                                                                                       sqlOptions.UseThinktectureSqlServerMigrationsSqlGenerator();
+                                                                                    })
 ```
 
 Use `IfExists` or `IfNotExists` to add checks to operations.
