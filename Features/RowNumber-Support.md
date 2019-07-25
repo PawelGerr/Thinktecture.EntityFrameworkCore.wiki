@@ -59,6 +59,8 @@ DbContext.OrderItems.Select(o => new
 First parameter defines the `PARTITION BY` part and the second the `ORDER BY` part.
 
 ```
+// partition by "ProductId"
+// order by "OrderId" and "Count"
 DbContext.OrderItems.Select(o => new 
                      { 
                         RowNumber = EF.Functions.RowNumber(o.ProductId,
@@ -69,8 +71,8 @@ DbContext.OrderItems.Select(o => new
                                                            })
                       })
 
-// OR
-
+// partition by "ProductId" and "OrderId"
+// order by "Count"
 DbContext.OrderItems.Select(o => new 
                      { 
                         RowNumber = EF.Functions.RowNumber(new 
