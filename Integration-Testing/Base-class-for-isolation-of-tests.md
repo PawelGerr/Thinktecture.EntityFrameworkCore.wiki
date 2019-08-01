@@ -9,6 +9,8 @@ Derive from `SqlServerDbContextIntegrationTests<T>` and implement the method `Cr
 Set the constructor argument `useSharedTables` to `true` to have the tests be executed in a transaction.
 If the code being tested is using a transaction on its own then `useSharedTables` should be set to `false` so new tables are created using randomly generated DB schema to isolate the tests from each other. For this feature the `DbContext` and the migrations must be [schema-aware](/Features/Changing-schema-at-runtime).
 
+The base class `SqlServerDbContextIntegrationTests` provides 3 instances of the `DbContext`: `ArrangeDbContext` for setup up the database, `ActDbContext` for actual test and `AssertDbContext` for making assertions. All instances are equal, are using the same `DbConntection` and `DbTransaction`and are created *lazily* on the first access of the corresponding property.
+
 ```
 public class MyIntegrationTests : SqlServerDbContextIntegrationTests<DemoDbContext>
 {
