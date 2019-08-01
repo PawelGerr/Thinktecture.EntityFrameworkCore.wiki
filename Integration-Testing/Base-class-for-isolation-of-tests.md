@@ -23,6 +23,13 @@ public class MyIntegrationTests : SqlServerDbContextIntegrationTests<DemoDbConte
    {
       return new TestDbContext(options, schema);
    }
+
+   // Use "ArrangeDbContext", "ActDbContext" and/or "AssertDbContext" in your tests
 ```
 
-Examples: [tests/.../DbContextExtensionsTests/GetMinActiveRowVersionAsync.cs](https://dev.azure.com/pawelgerr/_git/Thinktecture.EntityFrameworkCore?path=%2Ftests%2FThinktecture.EntityFrameworkCore.SqlServer.Tests%2FExtensions%2FDbContextExtensionsTests%2FGetMinActiveRowVersionAsync.cs&version=GBmaster)
+> It is recommended to redirect EF logs to the test runner output. (see [IntegrationTestsBase.cs](https://dev.azure.com/pawelgerr/_git/Thinktecture.EntityFrameworkCore?path=%2Ftests%2FThinktecture.EntityFrameworkCore.SqlServer.Tests%2FIntegrationTestsBase.cs&version=GBmaster) to get an example)
+
+All integration tests for `Thinktecture.EntityFrameworkCore.SqlServer` are using the class `SqlServerDbContextIntegrationTests<TDbContext>`. 
+Examples:
+* [tests/../BulkInsertIntoTempTableAsync.cs](https://dev.azure.com/pawelgerr/_git/Thinktecture.EntityFrameworkCore?path=%2Ftests%2FThinktecture.EntityFrameworkCore.SqlServer.Tests%2FExtensions%2FDbContextExtensionsTests%2FBulkInsertIntoTempTableAsync.cs&version=GBmaster)
+* [tests/../RowNumber.cs](https://dev.azure.com/pawelgerr/_git/Thinktecture.EntityFrameworkCore?path=%2Ftests%2FThinktecture.EntityFrameworkCore.SqlServer.Tests%2FExtensions%2FDbFunctionsExtensionsTests%2FRowNumber.cs&version=GBmaster)
