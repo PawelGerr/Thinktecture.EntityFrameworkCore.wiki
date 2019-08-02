@@ -44,18 +44,40 @@ public class DemoDbContext : DbContext
 After introduction of the temp tables we now may use them as often as needed.
 
 3) a) Bulk insert into temp table
+When inserting data into a temp table then the interface `ITempTableQuery<T>` is returned instead of directly returning the `IQueryable<T>`. The only reason for *wrapping* the `IQueryable<T>` is so the caller is able to `Dispose` (i.e. `DROP`) the temp table and to close the previously opened connection.
+
+> The `SqlConnection` must be/stay open when working with temp tables. The temp table will be not accessible after the connection has been closed.
+
+```
+public interface ITempTableQuery<T> : IDisposable
+{
+      IQueryable<T> Query { get; }
+}
+```
+
+> Remarks: Closing the connection by disposing the `ITempTableQuery<T>` is a good practice especially if the lifetime of the `DbContext` is managed manually. For example, if the temp table is being used during a request of an [ASP.NET Core](https://docs.microsoft.com/en-us/aspnet/core/) application then *forgetting* to dispose the temp table is not critical in most of the time because the instances of `DbContext` (and the `DbConntection` inside them) are very short-lived and will be disposed of automatically at the end of the request. The disposed `SqlConnection` is added back to internal connection pool and is *reset* before reuse so the next request don't have access to the temp tables from previous one.
+
 ```
 // 1 column
 List<Guid> ids = ...;
-IQueryable<TempTable<Guid>> tempTableQuery = await ctx.BulkInsertValuesIntoTempTableAsync(ids);
+using(ITempTableQuery<TempTable<Guid>> tempTableQuery = await ctx.BulkInsertValuesIntoTempTableAsync(ids))
+{
+    IQueryable<TempTable<Guid>> query = tempTableQuery.Query;
+}
 
 // 2 columns
 List<(Guid customerId, Guid productId)> tuples = ...;
-IQueryable<TempTable<Guid,Guid>> tempTableQuery = await ctx.BulkInsertValuesIntoTempTableAsync(tuples);
+using(ITempTableQuery<TempTable<Guid,Guid>> tempTableQuery = await ctx.BulkInsertValuesIntoTempTableAsync(tuples))
+{
+    IQueryable<TempTable<Guid,Guid>> query = tempTableQuery.Query;
+}
 
 // entity
 List<Customer> customersToInsert = ...;
-IQueryable<Customer> tempTableQuery = await ctx.BulkInsertIntoTempTableAsync(customersToInsert);
+using(ITempTableQuery<Customer> tempTableQuery = await ctx.BulkInsertIntoTempTableAsync(customersToInsert))
+{
+    IQueryable<TempTable<Guid>> query = tempTableQuery.Query;
+}
 ```
 
 3) b) Bulk insert into real table
