@@ -44,7 +44,7 @@ public class DemoDbContext : DbContext
 After introduction of the temp tables we now may use them as often as needed.
 
 3) a) Bulk insert into temp table
-When inserting data into a temp table then the interface `ITempTableQuery<T>` is returned instead of directly returning the `IQueryable<T>`. The only reason for *wrapping* the `IQueryable<T>` is so the caller is able to `Dispose` (i.e. `DROP`) the temp table and to close the previously opened connection.
+When inserting data into a temp table then the interface `ITempTableQuery<T>` is returned instead of returning the `IQueryable<T>` directly. The only reason for *wrapping* the `IQueryable<T>` is so the caller is able to `Dispose` (i.e. `DROP`) the temp table and to close the previously opened connection.
 
 > The `SqlConnection` must be/stay open when working with temp tables. The temp table will be not accessible after the connection has been closed.
 
