@@ -55,7 +55,7 @@ public interface ITempTableQuery<T> : IDisposable
 }
 ```
 
-> Remarks: Closing the connection by disposing the `ITempTableQuery<T>` is a good practice especially if the lifetime of the `DbContext` is managed manually. For example, if the temp table is being used during a request of an [ASP.NET Core](https://docs.microsoft.com/en-us/aspnet/core/) application then *forgetting* to dispose the temp table is not critical in most of the time because the instances of `DbContext` (and the `DbConntection` inside them) are very short-lived and will be disposed of automatically at the end of the request. The disposed `SqlConnection` is added back to internal connection pool and is being *reset* before reuse so the next request don't have access to the temp tables from previous one.
+> Remarks: Closing the connection by disposing the `ITempTableQuery<T>` is a good practice especially if the lifetime of the `DbContext` is managed manually. For example, if the temp table is being used during a request of an [ASP.NET Core](https://docs.microsoft.com/en-us/aspnet/core/) application then *forgetting* to dispose the temp table is not critical in most of the time because the instances of `DbContext` (and the `DbConntection` inside them) are very short-lived and will be disposed of automatically at the end of the request. The disposed `SqlConnection` is added back to internal connection pool and is being *reset* before reuse so the next request don't have access to the temp tables from the previous one.
 
 ```
 // 1 column
