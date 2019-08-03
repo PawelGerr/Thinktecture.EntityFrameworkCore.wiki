@@ -33,15 +33,14 @@ var services = new ServiceCollection()
                                                                    .AddSchemaAwareComponents());
 ```
 
-## 3. Making Migrations "schema-aware"
+## 3. (Optional) Making Migrations "schema-aware"
 
-Derive from `DbSchemaAwareMigration` and provide a constructor with `IDbContextSchema` as an argument to get the schema injected into migration.
+An instance of `IDbContextSchema` can be injected if some operations (like using raw SQL) has to know the schema.
 
 ```
-public partial class MyMigration : DbSchemaAwareMigration
+public partial class MyMigration : Migration
 {
    public MyMigration(IDbContextSchema schema)
-      : base(schema)
    {
    }
 
@@ -49,7 +48,7 @@ public partial class MyMigration : DbSchemaAwareMigration
 }
 ```
 
-Optional: The `IDbContextSchema` has no effect on the migration history table. Use the EF method `MigrationsHistoryTable` to change the table name and schema.
+> The `IDbContextSchema` has no effect on the migration history table. Use the EF method `MigrationsHistoryTable` to change the table name and schema.
 
 ```
 var services = new ServiceCollection() 
