@@ -33,7 +33,7 @@ var services = new ServiceCollection()
                                                                    .AddSchemaAwareComponents());
 ```
 
-## 3. (Optional) Making Migrations "schema-aware"
+## 3. (Optional) Using schema in migrations
 
 An instance of `IDbContextSchema` can be injected if some operations (like using raw SQL) has to know the schema.
 
