@@ -35,7 +35,7 @@ var services = new ServiceCollection()
 
 ## 3. (Optional) Using schema in migrations
 
-An instance of `IDbContextSchema` can be injected if some operations (like using raw SQL) has to know the schema.
+An instance of `IDbContextSchema` can be injected into migration if some operations (like using raw SQL) have to know the schema.
 
 ```
 public partial class MyMigration : Migration
