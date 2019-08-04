@@ -7,7 +7,7 @@ Required Nuget Package:
 
 The `DbContext` has to implement the interface `IDbContextSchema`. The interface provides a new property `Schema` of type `string`. 
 
-```
+``` csharp
 public class DemoDbContext : DbContext, IDbContextSchema
 {
    public string Schema { get; }
@@ -26,7 +26,7 @@ public class DemoDbContext : DbContext, IDbContextSchema
 
 Use extension method `AddSchemaAwareComponents` to register some components so EF "knows" about `IDbContextSchema`.
 
-```
+``` csharp
 var services = new ServiceCollection()
                          .AddDbContext<DemoDbContext>(builder => builder
                                                                    ...
@@ -37,7 +37,7 @@ var services = new ServiceCollection()
 
 An instance of `IDbContextSchema` can be injected into migration if some operations (like using raw SQL) have to know the schema.
 
-```
+``` csharp
 public partial class MyMigration : Migration
 {
    public MyMigration(IDbContextSchema schema)
@@ -50,7 +50,7 @@ public partial class MyMigration : Migration
 
 > The `IDbContextSchema` has no effect on the migration history table. Use the EF method `MigrationsHistoryTable` to change the table name and schema.
 
-```
+``` csharp
 var services = new ServiceCollection() 
                        .AddDbContext<DemoDbContext>(builder => builder
                                .UseSqlServer("conn-string", sqlOptions =>
