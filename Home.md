@@ -19,4 +19,5 @@ Integration Testing:
 * [Base class for isolation of tests](/Integration-Testing/Base-class-for-isolation-of-tests) (SQL Server)
 
 Extensibility:
+* [Adding custom IRelationalTypeMappingSourcePlugin](/Extensibility/Adding-custom-IRelationalTypeMappingSourcePlugin)
 * [Adding custom IExpressionFragmentTranslator](/Extensibility/Adding-custom-IExpressionFragmentTranslator-and-IExpressionFragmentTranslatorPlugin)
