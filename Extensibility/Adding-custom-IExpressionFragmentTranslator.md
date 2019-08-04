@@ -7,5 +7,9 @@ Use the extension method `AddExpressionFragmentTranslator` to add a custom imple
 ``` csharp
 services
    .AddDbContext<DemoDbContext>(builder => builder
-                                           .AddExpressionFragmentTranslator<MyExpressionFragmentTranslator>()
+                                           // adding IExpressionFragmentTranslator 
+                                           .AddExpressionFragmentTranslator<MyTranslator>()
+
+                                           // adding IExpressionFragmentTranslatorPlugin
+                                           .AddExpressionFragmentTranslatorPlugin<MyPlugin>()
 ```
