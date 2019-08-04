@@ -19,4 +19,4 @@ Integration Testing:
 * [Base class for isolation of tests](/Integration-Testing/Base-class-for-isolation-of-tests) (SQL Server)
 
 Extensibility:
-* [Adding custom IExpressionFragmentTranslator](/Extensibility/Adding-custom-IExpressionFragmentTranslator)
+* [Adding custom IExpressionFragmentTranslator](/Extensibility/Adding-custom-IExpressionFragmentTranslator-and-IExpressionFragmentTranslatorPlugin)
