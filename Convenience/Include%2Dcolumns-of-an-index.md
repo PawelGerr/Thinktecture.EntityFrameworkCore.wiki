@@ -3,7 +3,7 @@ Required Nuget Package:
 
 # Usage
 
-```
+``` csharp
 migrationBuilder.CreateIndex("IX_OrderItems_ProductId", "OrderItems", "ProductId")
                 .IncludeColumns("OrderId", "Count");
 ```
