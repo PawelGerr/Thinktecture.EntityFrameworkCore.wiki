@@ -3,7 +3,7 @@ Required Nuget Package:
 
 Convenience method for performing `LEFT JOINs`.
 
-```
+``` csharp
 var customerOrder = await ctx.Customers
                              .LeftJoin(ctx.Orders,
                                        c => c.Id,
