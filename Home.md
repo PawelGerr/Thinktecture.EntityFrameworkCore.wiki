@@ -1,23 +1,30 @@
-This library extends [Entity Framework Core](https://docs.microsoft.com/en-us/ef/core/) by a few features to make easier to work with, for easier integration testing or to get more performance in some special cases.
+[![Build Status](https://dev.azure.com/pawelgerr/Thinktecture.EntityFrameworkCore/_apis/build/status/Thinktecture.EntityFrameworkCore/Thinktecture.EntityFrameworkCore%20CI?branchName=master)](https://dev.azure.com/pawelgerr/Thinktecture.EntityFrameworkCore/_build/latest?definitionId=4&branchName=master)
+  
+[![Thinktecture.EntityFrameworkCore.Relational](https://img.shields.io/nuget/v/Thinktecture.EntityFrameworkCore.Relational.svg?label=Thinktecture.EntityFrameworkCore.Relational&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.Relational/)  
+[![Thinktecture.EntityFrameworkCore.SqlServer](https://img.shields.io/nuget/v/Thinktecture.EntityFrameworkCore.SqlServer.svg?label=Thinktecture.EntityFrameworkCore.SqlServer&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.SqlServer/)  
+[![Thinktecture.EntityFrameworkCore.SqlServer.Testing](https://img.shields.io/nuget/v/Thinktecture.EntityFrameworkCore.SqlServer.Testing.svg?label=Thinktecture.EntityFrameworkCore.SqlServer.Testing&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.SqlServer.Testing/)
 
-Performance:
+
+These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/ef/core/) by a few features to make it easier to work with EF and for easier integration testing or to get more performance in some special cases.
+
+# Performance
 * [Bulk-Insert (into real- and  temp-tables)](/Performance/Bulk%2DInsert-\(into-real%2D-and--temp%2Dtables\)) (SQL Server)
 
-Features:
+# Features
 * [RowNumber Support](/Features/RowNumber-Support) (SQL Server)
 * [Changing schema at runtime](/Features/Changing-schema-at-runtime)
 * [If-Exists / If-Not-Exists checks in migrations](/Features/If%2D\(Not%2D\)Exists-checks-in-migrations) (SQL Server)
 
-Convenience:
+# Convenience
 * [Extension method LeftJoin](/Convenience/Extension-method-LeftJoin)
 * [Definition of include-column of an index](/Convenience/Include%2Dcolumns-of-an-index) (SQL Server)
 
-Stability:
+# Stability
 * [Value converter for RowVersion columns](/Stability/RowVersion-value-converter) 
 
-Integration Testing:
+# Integration Testing
 * [Base class for isolation of tests](/Integration-Testing/Base-class-for-isolation-of-tests) (SQL Server)
 
-Extensibility:
+# Extensibility
 * [Adding custom IRelationalTypeMappingSourcePlugin](/Extensibility/Adding-custom-IRelationalTypeMappingSourcePlugin)
 * [Adding custom IExpressionFragmentTranslator](/Extensibility/Adding-custom-IExpressionFragmentTranslator-and-IExpressionFragmentTranslatorPlugin)
