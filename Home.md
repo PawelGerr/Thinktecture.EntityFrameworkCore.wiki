@@ -17,7 +17,7 @@ These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/
 
 # Convenience
 * [Extension method LeftJoin](/Convenience/Extension-method-LeftJoin)
-* [Definition of include-column of an index](/Convenience/Migrations:-Definition-of-Include%2Dcolumns) (SQL Server)
+* [Definition of include-column of an index](/Convenience/Migrations:-Include%2Dcolumns) (SQL Server)
 
 # Stability
 * [Value converter for RowVersion columns](/Stability/RowVersion-value-converter) 
