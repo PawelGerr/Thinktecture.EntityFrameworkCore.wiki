@@ -13,7 +13,7 @@ The main reason this library has been created is because EF does not support nes
 
 The library expects a constructor with the following signature, but almost all methods are `virtual` so you may change them as required:
 
-```
+``` csharp
 public DemoDbContext(DbContextOptions<DemoDbContext> options, IDbContextSchema schema)
 {
    ...
@@ -24,7 +24,7 @@ Derive from `SqlServerDbContextIntegrationTests<TDbContext>` and replace the gen
 
 The base class `SqlServerDbContextIntegrationTests` provides 3 instances of the `DbContext`: `ArrangeDbContext` for setup up the database, `ActDbContext` for actual test and `AssertDbContext` for making assertions. All instances are created equally, they are using the same `DbConntection` and `DbTransaction`and are created *lazily* on the first access of the corresponding property. 
 
-```
+``` csharp
 public class MyIntegrationTests : SqlServerDbContextIntegrationTests<DemoDbContext>
 {
    public MyIntegrationTests()
