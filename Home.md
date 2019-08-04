@@ -19,7 +19,7 @@ These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/
 * [Extension method LeftJoin](/Convenience/Extension-method-LeftJoin)
 * [Migrations: include-columns](/Convenience/Migrations:-Include%2Dcolumns) (SQL Server)
 * [Migrations: identity column](/Convenience/Migrations:-Identity-column) (SQL Server)
-* [Migrations: (non-)clustered PK](/Convenience/Migrations:-\(Non%2D\)Clustered-PK)
+* [Migrations: (non-)clustered PK](/Convenience/Migrations:-\(Non%2D\)Clustered-PK) (SQL Server)
 
 # Stability
 * [Value converter for RowVersion columns](/Stability/RowVersion-value-converter) 
