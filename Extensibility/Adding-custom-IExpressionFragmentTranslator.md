@@ -4,8 +4,8 @@ Required Nuget Package:
 # Usage
 Use the extension method `AddExpressionFragmentTranslator` to add a custom implementation of `IExpressionFragmentTranslator`.
 
-```
+``` csharp
 services
    .AddDbContext<DemoDbContext>(builder => builder
-                                           .AddExpressionFragmentTranslator(new MyExpressionFragmentTranslator())
+                                           .AddExpressionFragmentTranslator<MyExpressionFragmentTranslator>()
 ```
