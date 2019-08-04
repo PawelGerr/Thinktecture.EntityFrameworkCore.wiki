@@ -8,7 +8,7 @@ Add support entities or "values" into real tables and temp tables.
 # Usage
 
 1) At first we have to add support for bulk insert/temp tables.
-```
+``` csharp
 var services = new ServiceCollection() 
                        .AddDbContext<DemoDbContext>(builder => builder
                                .UseSqlServer("conn-string", sqlOptions =>
@@ -26,7 +26,7 @@ The extension method returns an instance of `QueryTypeBuilder` for further confi
 
 > Remarks: For different column types we have to make multiple calls of `ConfigureTempTable`. For example one temp table with `Guid`, the other with `Guid?` (i.e. nullable `Guid`), the third with a `string`, etc.
 
-```
+``` csharp
 public class DemoDbContext : DbContext
 {
    ...
@@ -48,7 +48,7 @@ When inserting data into a temp table then the interface `ITempTableQuery<T>` is
 
 > The `SqlConnection` must be/stay open when working with temp tables. The temp table will be not accessible after the connection has been closed.
 
-```
+``` csharp
 public interface ITempTableQuery<T> : IDisposable
 {
       IQueryable<T> Query { get; }
@@ -57,7 +57,7 @@ public interface ITempTableQuery<T> : IDisposable
 
 > Remarks: Closing the connection by disposing the `ITempTableQuery<T>` is a good practice especially if the lifetime of the `DbContext` is managed manually. For example, if the temp table is being used during a request of an [ASP.NET Core](https://docs.microsoft.com/en-us/aspnet/core/) application then *forgetting* to dispose the temp table is not critical in most of the time because the instances of `DbContext` (and the `DbConntection` inside them) are very short-lived and will be disposed of automatically at the end of the request. The disposed `SqlConnection` is added back to internal connection pool and is being *reset* before reuse so the next request don't have access to the temp tables from the previous one.
 
-```
+``` csharp
 // 1 column
 List<Guid> ids = ...;
 using(ITempTableQuery<TempTable<Guid>> tempTableQuery = await ctx.BulkInsertValuesIntoTempTableAsync(ids))
@@ -81,7 +81,7 @@ using(ITempTableQuery<Customer> tempTableQuery = await ctx.BulkInsertIntoTempTab
 ```
 
 3) b) Bulk insert into real table
-```
+``` csharp
 // entity as a whole
 List<Customer> customersToInsert = ...;
 await ctx.BulkInsertAsync(customersToInsert);
