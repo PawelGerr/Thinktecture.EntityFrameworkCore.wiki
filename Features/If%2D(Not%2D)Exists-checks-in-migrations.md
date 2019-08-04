@@ -5,7 +5,7 @@ Required Nuget Package:
 
 Register `ThinktectureSqlServerMigrationsSqlGenerator` with EF.
 
-```
+``` csharp
 var services = new ServiceCollection()
    .AddDbContext<DemoDbContext>(builder => builder
                                            ...
@@ -17,7 +17,7 @@ var services = new ServiceCollection()
 
 Use `IfExists` or `IfNotExists` to add checks to operations.
 
-```
+``` csharp
 migrationBuilder.CreateIndex("IX_OrderItems_ProductId", "OrderItems", "ProductId").IfNotExists();
 ```
 
