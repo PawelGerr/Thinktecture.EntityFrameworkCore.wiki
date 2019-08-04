@@ -9,7 +9,7 @@ Enables the usage of T-SQL function [ROW_NUMBER](https://docs.microsoft.com/en-u
 # Usage
 ## 1. Activate the RowNumber support
 
-```
+``` csharp
 var services = new ServiceCollection() 
                        .AddDbContext<DemoDbContext>(builder => builder
                                .UseSqlServer("conn-string", sqlOptions =>
@@ -25,7 +25,7 @@ var services = new ServiceCollection()
 
 1 column only
 
-```
+``` csharp
 DbContext.OrderItems.Select(o => new 
                      { 
                         RowNumber = EF.Functions.RowNumber(o.ProductId)
@@ -34,7 +34,7 @@ DbContext.OrderItems.Select(o => new
 
 `ORDER BY ... DESC`
 
-```
+``` csharp
 DbContext.OrderItems.Select(o => new 
                      { 
                         RowNumber = EF.Functions.RowNumber(EF.Functions.Descending(o.ProductId))
@@ -43,7 +43,7 @@ DbContext.OrderItems.Select(o => new
 
 Order by multiple columns
 
-```
+``` csharp
 DbContext.OrderItems.Select(o => new 
                      { 
                         RowNumber = EF.Functions.RowNumber(new 
@@ -58,7 +58,7 @@ DbContext.OrderItems.Select(o => new
 
 First parameter defines the `PARTITION BY` part and the second the `ORDER BY` part.
 
-```
+``` csharp
 // partition by "ProductId"
 // order by "OrderId" and "Count"
 DbContext.OrderItems.Select(o => new 
