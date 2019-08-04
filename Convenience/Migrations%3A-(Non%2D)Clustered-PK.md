@@ -5,5 +5,5 @@ Required Nuget Package:
 
 ``` csharp
 migrationBuilder.AddPrimaryKey("PK_Customers", "Customers", "Id")
-                .IsClustered();
+                .IsClustered(true);
 ```
