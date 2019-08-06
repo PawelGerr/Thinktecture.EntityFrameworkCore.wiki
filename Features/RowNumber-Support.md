@@ -32,6 +32,17 @@ DbContext.OrderItems.Select(o => new
                      })
 ```
 
+Use `AsSubQuery` before using the `RowNumber` in `Where`
+
+``` csharp
+DbContext.OrderItems.Select(o => new 
+                     { 
+                        RowNumber = EF.Functions.RowNumber(o.ProductId)
+                     })
+                     .AsSubQuery()
+                     .Where(i => i.RowNumber == 1)
+```
+
 `ORDER BY ... DESC`
 
 ``` csharp
