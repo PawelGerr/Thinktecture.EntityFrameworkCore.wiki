@@ -93,6 +93,3 @@ await ctx.BulkInsertAsync(customersToInsert);
 // * new SqlBulkInsertOptions { EntityMembersProvider = EntityMembersProvider.From<Customer>(c => new { c.Id })}
 await ctx.BulkInsertAsync(customersToInsert, c => new { c.Id });
 ```
-
-# Remarks
-* [Shadow Properties](https://docs.microsoft.com/en-us/ef/core/modeling/shadow-properties) are skipped because they are not defined on .NET objects.
