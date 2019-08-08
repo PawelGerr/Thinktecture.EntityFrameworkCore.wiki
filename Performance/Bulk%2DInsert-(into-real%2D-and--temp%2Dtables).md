@@ -37,6 +37,7 @@ public class DemoDbContext : DbContext
 
       modelBuilder.ConfigureTempTable<Guid>();        // introduces a table with 1 column of type Guid
       modelBuilder.ConfigureTempTable<Guid, Guid>();  // intraduces a table with 2 columns
+      modelBuilder.ConfigureTempTableEntity<MyTempTable>(); // custom type with N columns
    }
 }
 ```
