@@ -14,8 +14,6 @@ public class DemoDbContext : DbContext, IDbDefaultSchema
 {
    public string Schema { get; }
 
-   ...
-
    public DemoDbContext(DbContextOptions<DemoDbContext> options, IDbDefaultSchema schema = null)
       : base(options)
    {
@@ -29,10 +27,12 @@ public class DemoDbContext : DbContext, IDbDefaultSchema
 Use extension method `AddSchemaRespectingComponents` to register some components so EF "knows" about `IDbDefaultSchema`.
 
 ``` csharp
-var services = new ServiceCollection()
-                         .AddDbContext<DemoDbContext>(builder => builder
-                                                                   ...
-                                                                   .AddSchemaRespectingComponents());
+ServiceCollection services = ...;
+
+services
+   .AddDbContext<DemoDbContext>(builder => builder
+                                              ...
+                                              .AddSchemaRespectingComponents());
 ```
 
 ## 3. (Optional) Using default schema in migrations
