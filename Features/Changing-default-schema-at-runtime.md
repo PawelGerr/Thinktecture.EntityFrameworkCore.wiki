@@ -7,42 +7,42 @@ Changes the default schema of the `DbContext` and its `Migrations` at runtime.
 
 ## 1. Implement `IDbDefaultSchema`
 
-The `DbContext` has to implement the interface `IDbContextSchema`. The interface provides a new property `Schema` of type `string`. 
+The `DbContext` has to implement the interface `IDbDefaultSchema`. The interface provides a new property `Schema` of type `string`. 
 
 ``` csharp
-public class DemoDbContext : DbContext, IDbContextSchema
+public class DemoDbContext : DbContext, IDbDefaultSchema
 {
    public string Schema { get; }
 
    ...
 
-   public DemoDbContext(DbContextOptions<DemoDbContext> options, IDbContextSchema schema = null)
+   public DemoDbContext(DbContextOptions<DemoDbContext> options, IDbDefaultSchema schema = null)
       : base(options)
    {
       Schema = schema?.Schema;
    }
 ```
-> Remarks: Setting the `Schema` in constructor by injecting an instance of `IDbContextSchema` is just an example. You can set the `Schema` in any way you want.
+> Remarks: Setting the `Schema` in constructor by injecting an instance of `IDbDefaultSchema` is just an example. You can set the `Schema` in any way you want.
 
 ## 2. Register Components
 
-Use extension method `AddSchemaAwareComponents` to register some components so EF "knows" about `IDbContextSchema`.
+Use extension method `AddSchemaRespectingComponents` to register some components so EF "knows" about `IDbDefaultSchema`.
 
 ``` csharp
 var services = new ServiceCollection()
                          .AddDbContext<DemoDbContext>(builder => builder
                                                                    ...
-                                                                   .AddSchemaAwareComponents());
+                                                                   .AddSchemaRespectingComponents());
 ```
 
 ## 3. (Optional) Using schema in migrations
 
-An instance of `IDbContextSchema` can be injected into migration if some operations (like using raw SQL) have to know the schema.
+An instance of `IDbDefaultSchema` can be injected into migration if some operations (like using raw SQL) have to know the schema.
 
 ``` csharp
 public partial class MyMigration : Migration
 {
-   public MyMigration(IDbContextSchema schema)
+   public MyMigration(IDbDefaultSchema schema)
    {
    }
 
@@ -50,17 +50,19 @@ public partial class MyMigration : Migration
 }
 ```
 
-> The `IDbContextSchema` has no effect on the migration history table. Use the EF method `MigrationsHistoryTable` to change the table name and schema.
+> The `IDbDefaultSchema` has no effect on the migration history table. Use the EF method `MigrationsHistoryTable` to change the table name and schema.
 
 ``` csharp
-var services = new ServiceCollection() 
-                       .AddDbContext<DemoDbContext>(builder => builder
-                               .UseSqlServer("conn-string", sqlOptions =>
-                                                               {
-                                                                   if (schema != null)
-                                                                         sqlOptions.MigrationsHistoryTable("__EFMigrationsHistory", schema);
-                                                               })
-                               ...
+ServiceCollection services = ...;
+
+services
+   .AddDbContext<DemoDbContext>(builder => builder
+          .UseSqlServer("conn-string", sqlOptions =>
+                                      {
+                                         if (schema != null)
+                                            sqlOptions.MigrationsHistoryTable("__EFMigrationsHistory", schema);
+                                       })
+    ...
 ```
 
 # Remarks
