@@ -37,7 +37,7 @@ var services = new ServiceCollection()
 
 ## 3. (Optional) Using default schema in migrations
 
-An instance of `IDbDefaultSchema` can (but don't have to) be injected into migration if some operations (like using raw SQL) have to know the schema.
+An instance of `IDbDefaultSchema` can (but don't have to) be injected into migration if some operations (like raw SQL) have to know the schema.
 
 ``` csharp
 public partial class MyMigration : Migration
