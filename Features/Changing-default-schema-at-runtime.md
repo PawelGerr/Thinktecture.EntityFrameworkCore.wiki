@@ -50,7 +50,9 @@ public partial class MyMigration : Migration
 }
 ```
 
-> The `IDbDefaultSchema` has no effect on the migration history table. Use the EF method `MigrationsHistoryTable` to change the table name and schema.
+## 4. (Optional) Changing schema of `MigrationsHistoryTable`
+
+The `IDbDefaultSchema` has no effect on the migration history table. Use the EF method `MigrationsHistoryTable` to change the table name and schema.
 
 ``` csharp
 ServiceCollection services = ...;
