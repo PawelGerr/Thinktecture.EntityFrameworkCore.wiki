@@ -67,8 +67,8 @@ services
 
 # Remarks
 
-For the change of the schema at runtime we have to decorate some EF Core components. The decoration of the components is done via `AddSchemaAwareComponents`.
+For the change of the schema at runtime we have to decorate some EF Core components. The decoration of the components is done via `AddSchemaRespectingComponents`.
 Following components are decorated:
-* `IModelCustomizer` by `DbSchemaAwareModelCustomizer`
-* `IModelCacheKeyFactory` by `DbSchemaAwareModelCacheKeyFactory`
-* `IMigrationsAssembly` by `DbSchemaAwareMigrationAssembly`
+* `IModelCustomizer` by `DefaultSchemaModelCustomizer`
+* `IModelCacheKeyFactory` by `DefaultSchemaRespectingModelCacheKeyFactory`
+* `IMigrationsAssembly` by `DefaultSchemaRespectingMigrationAssembly`
