@@ -7,7 +7,7 @@ Required Nuget Package:
 
 The main reason this library has been created is because EF does not support nested transactions. To mix a transaction created via `BeginTransaction` with an ambient transaction (`TransactionScope`) is not supported as well. That means, if the code under test is using a transaction then you can't wrap it into another transaction to isolate the tests. Besides using a transaction one may create a new database for each test but the duration of each test increases significantly. A faster way is to use the same database but to use different (randomly created) database schemas. That way, each tests is generating a new schema, runs the migrations, executes the test und reverts all migrations after that.
 
-> For this feature the `DbContext` and the migrations must be *[schema-aware](/Features/Changing-schema-at-runtime)*.
+> For this feature the `DbContext` and the migrations must be *[schema-aware](/Features/Changing-default-schema-at-runtime)*.
 
 # Usage
 
