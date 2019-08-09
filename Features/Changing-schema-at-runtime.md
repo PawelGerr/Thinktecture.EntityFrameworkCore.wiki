@@ -1,9 +1,11 @@
 Required Nuget Package:
 [![Thinktecture.EntityFrameworkCore.Relational](https://img.shields.io/nuget/v/Thinktecture.EntityFrameworkCore.Relational.svg?label=Thinktecture.EntityFrameworkCore.Relational&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.Relational/)  
 
+Changes the default schema of the `DbContext` and its `Migrations` at runtime.
+
 # Usage
 
-## 1. Implement `IDbContextSchema`
+## 1. Implement `IDbDefaultSchema`
 
 The `DbContext` has to implement the interface `IDbContextSchema`. The interface provides a new property `Schema` of type `string`. 
 
