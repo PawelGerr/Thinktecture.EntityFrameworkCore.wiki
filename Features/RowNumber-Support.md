@@ -28,7 +28,7 @@ var services = new ServiceCollection()
 ``` csharp
 DbContext.OrderItems.Select(o => new 
                      { 
-                        RowNumber = EF.Functions.RowNumber(o.ProductId)
+                        RowNumber = EF.Functions.RowNumber(EF.Functions.OrderBy(o.ProductId))
                      })
 ```
 
@@ -37,7 +37,7 @@ Use `AsSubQuery` before using the `RowNumber` in `Where`
 ``` csharp
 DbContext.OrderItems.Select(o => new 
                      { 
-                        RowNumber = EF.Functions.RowNumber(o.ProductId)
+                        RowNumber = EF.Functions.RowNumber(EF.Functions.OrderBy(o.ProductId))
                      })
                      .AsSubQuery()
                      .Where(i => i.RowNumber == 1)
@@ -48,7 +48,7 @@ DbContext.OrderItems.Select(o => new
 ``` csharp
 DbContext.OrderItems.Select(o => new 
                      { 
-                        RowNumber = EF.Functions.RowNumber(EF.Functions.Descending(o.ProductId))
+                        RowNumber = EF.Functions.RowNumber(EF.Functions.OrderByDescending(o.ProductId))
                      })
 ```
 
@@ -57,11 +57,8 @@ Order by multiple columns
 ``` csharp
 DbContext.OrderItems.Select(o => new 
                      { 
-                        RowNumber = EF.Functions.RowNumber(new 
-                                                           { 
-                                                              o.ProductId, 
-                                                              _ = EF.Functions.Descending(o.OrderId) 
-                                                           })
+                        RowNumber = EF.Functions.RowNumber(EF.Functions.OrderBy(o.ProductId)
+                                                                       .ThenByDescending(o.OrderId))
                      })
 ```
 
@@ -75,22 +72,15 @@ First parameter defines the `PARTITION BY` part and the second the `ORDER BY` pa
 DbContext.OrderItems.Select(o => new 
                      { 
                         RowNumber = EF.Functions.RowNumber(o.ProductId,
-                                                           new 
-                                                           { 
-                                                               o.OrderId,
-                                                               o.Count
-                                                           })
+                                                           EF.Functions.OrderBy(o.OrderId)
+                                                                       .ThenBy(e.Count))
                       })
 
 // partition by "ProductId" and "OrderId"
 // order by "Count"
 DbContext.OrderItems.Select(o => new 
                      { 
-                        RowNumber = EF.Functions.RowNumber(new 
-                                                           { 
-                                                              o.ProductId, 
-                                                              o.OrderId 
-                                                           },
-                                                           o.Count)
+                        RowNumber = EF.Functions.RowNumber(o.ProductId, o.OrderId,
+                                                           EF.Functions.OrderBy(o.Count))
                       })
 ```
