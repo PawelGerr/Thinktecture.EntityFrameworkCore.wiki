@@ -37,5 +37,5 @@ These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/
 
 
 ## Extensibility
-* [Adding custom IExpressionFragmentTranslator](/Extensibility/Adding-custom-IExpressionFragmentTranslator-and-IExpressionFragmentTranslatorPlugin)
+* [Adding custom IExpressionFragmentTranslator](/Version-1.x.x/Adding-custom-IExpressionFragmentTranslator-and-IExpressionFragmentTranslatorPlugin)
 
