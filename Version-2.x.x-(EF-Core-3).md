@@ -28,7 +28,7 @@ These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/
 
 ## Extensibility
 * [Adding custom IRelationalTypeMappingSourcePlugin](/Extensibility/Adding-custom-IRelationalTypeMappingSourcePlugin)
-* [Adding custom IEvaluatableExpressionFilter](/Extensibility/Adding-custom-IIEvaluatableExpressionFilter)
+* [Adding custom IEvaluatableExpressionFilter](/Extensibility/Adding-custom-IEvaluatableExpressionFilter)
 
 # Version 1.x.x (EF Core 2)
 
