@@ -33,9 +33,9 @@ These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/
 # Version 1.x.x (EF Core 2)
 
 ## Stability
-* [Value converter for RowVersion columns](/Version-1.x.x/RowVersion-value-converter) 
+* [Value converter for RowVersion columns](/Version-1.x.x-\(EF-Core-2\)/RowVersion-value-converter) 
 
 
 ## Extensibility
-* [Adding custom IExpressionFragmentTranslator](/Version-1.x.x/Adding-custom-IExpressionFragmentTranslator-and-IExpressionFragmentTranslatorPlugin)
+* [Adding custom IExpressionFragmentTranslator](/Version-1.x.x-\(EF-Core-2\)/Adding-custom-IExpressionFragmentTranslator-and-IExpressionFragmentTranslatorPlugin)
 
