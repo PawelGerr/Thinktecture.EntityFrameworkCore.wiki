@@ -33,7 +33,7 @@ These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/
 # Version 1.x.x (EF Core 2)
 
 ## Stability
-* [Value converter for RowVersion columns](/Stability/RowVersion-value-converter) 
+* [Value converter for RowVersion columns](/Version-1.x.x/RowVersion-value-converter) 
 
 
 ## Extensibility
