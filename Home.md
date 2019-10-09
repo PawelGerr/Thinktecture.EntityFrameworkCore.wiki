@@ -28,9 +28,14 @@ These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/
 
 ## Extensibility
 * [Adding custom IRelationalTypeMappingSourcePlugin](/Extensibility/Adding-custom-IRelationalTypeMappingSourcePlugin)
-* [Adding custom IExpressionFragmentTranslator](/Extensibility/Adding-custom-IExpressionFragmentTranslator-and-IExpressionFragmentTranslatorPlugin)
+* [Adding custom IEvaluatableExpressionFilter](/Extensibility/Adding-custom-IIEvaluatableExpressionFilter)
 
 # Version 1.x.x (EF Core 2)
 
 ## Stability
 * [Value converter for RowVersion columns](/Stability/RowVersion-value-converter) 
+
+
+## Extensibility
+* [Adding custom IExpressionFragmentTranslator](/Extensibility/Adding-custom-IExpressionFragmentTranslator-and-IExpressionFragmentTranslatorPlugin)
+
