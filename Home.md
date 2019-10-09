@@ -7,26 +7,30 @@
 
 These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/ef/core/) by a few features to make it easier to work with EF and for easier integration testing or to get more performance in some special cases.
 
-# Performance
+# Version 2.x.x (EF Core 3)
+
+## Performance
 * [Bulk-Insert (into real- and  temp-tables)](/Performance/Bulk%2DInsert-\(into-real%2D-and--temp%2Dtables\)) (SQL Server)
 
-# Features
+## Features
 * [RowNumber Support](/Features/RowNumber-Support) (SQL Server)
 * [Changing default schema at runtime](/Features/Changing-default-schema-at-runtime)
 * [If-Exists / If-Not-Exists checks in migrations](/Features/If%2D\(Not%2D\)Exists-checks-in-migrations) (SQL Server)
 
-# Convenience
+## Convenience
 * [Extension method LeftJoin](/Convenience/Extension-method-LeftJoin)
 * [Migrations: include-columns](/Convenience/Migrations:-Include%2Dcolumns) (SQL Server)
 * [Migrations: identity column](/Convenience/Migrations:-Identity-column) (SQL Server)
 * [Migrations: (non-)clustered PK](/Convenience/Migrations:-\(Non%2D\)Clustered-PK) (SQL Server)
 
-# Stability
-* [Value converter for RowVersion columns](/Stability/RowVersion-value-converter) 
-
-# Integration Testing
+## Integration Testing
 * [Base class for isolation of tests](/Integration-Testing/Base-class-for-isolation-of-tests) (SQL Server)
 
-# Extensibility
+## Extensibility
 * [Adding custom IRelationalTypeMappingSourcePlugin](/Extensibility/Adding-custom-IRelationalTypeMappingSourcePlugin)
 * [Adding custom IExpressionFragmentTranslator](/Extensibility/Adding-custom-IExpressionFragmentTranslator-and-IExpressionFragmentTranslatorPlugin)
+
+# Version 1.x.x (EF Core 2)
+
+## Stability
+* [Value converter for RowVersion columns](/Stability/RowVersion-value-converter) 
