@@ -32,6 +32,9 @@ These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/
 
 # Version 1.x.x (EF Core 2)
 
+## Features
+* [Nested Transactions]
+
 ## Stability
 * [Value converter for RowVersion columns](/Version-1.x.x-\(EF-Core-2\)/RowVersion-value-converter) 
 
