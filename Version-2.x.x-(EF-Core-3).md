@@ -10,7 +10,7 @@ These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/
 # Version 2.x.x (EF Core 3)
 
 ## Performance
-* [Temp-Tables and Bulk-Insert (into real- and temp-tables)](/Performance/Temp%2DTables-and-Bulk%2DInsert-\(into-real%2D-and--temp%2Dtables\)) (SQL Server and SQLite)
+* [Temp-Tables and Bulk-Insert (into real- and temp-tables)](/Performance/Temp%2DTables-and-Bulk%2DInsert-\(into-real%2D-and--temp%2Dtables\)) (SQL Server, SQLite)
 
 ## Features
 * [RowNumber Support](/Features/RowNumber-Support) (SQL Server)
@@ -24,7 +24,7 @@ These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/
 * [Migrations: (non-)clustered PK](/Convenience/Migrations:-\(Non%2D\)Clustered-PK) (SQL Server)
 
 ## Integration Testing
-* [Base class for isolation of tests](/Integration-Testing/Base-class-for-isolation-of-tests) (SQL Server)
+* [Base class for isolation of tests](/Integration-Testing/Base-class-for-isolation-of-tests) (SQL Server, SQLite)
 
 ## Extensibility
 * [Adding custom IRelationalTypeMappingSourcePlugin](/Extensibility/Adding-custom-IRelationalTypeMappingSourcePlugin)
