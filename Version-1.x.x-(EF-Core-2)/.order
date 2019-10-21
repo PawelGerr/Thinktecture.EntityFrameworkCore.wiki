@@ -1,3 +1,4 @@
+Base-class-for-isolation-of-tests
 Nested-Transactions
 RowNumber-Support-(EF-Core-2)
 RowVersion-value-converter
