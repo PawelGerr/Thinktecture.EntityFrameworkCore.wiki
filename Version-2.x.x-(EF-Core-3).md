@@ -10,7 +10,7 @@ These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/
 # Version 2.x.x (EF Core 3)
 
 ## Performance
-* [Bulk-Insert (into real- and  temp-tables)](/Performance/Temp%2DTables-and-Bulk%2DInsert-\(into-real%2D-and--temp%2Dtables\)) (SQL Server)
+* [Temp-Tables and Bulk-Insert (into real- and temp-tables)](/Performance/Temp%2DTables-and-Bulk%2DInsert-\(into-real%2D-and--temp%2Dtables\)) (SQL Server)
 
 ## Features
 * [RowNumber Support](/Features/RowNumber-Support) (SQL Server)
