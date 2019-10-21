@@ -33,6 +33,7 @@ These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/
 # Version 1.x.x (EF Core 2)
 
 ## Features
+* [RowNumber Support](/Version-1.x.x-\(EF-Core-2\)/RowNumber-Support-\(EF-Core-2\))
 * [Nested Transactions]
 
 ## Stability
