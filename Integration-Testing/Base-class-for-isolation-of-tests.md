@@ -7,28 +7,21 @@ Required Nuget Package:
 
 The main reason this library has been created is because EF does not support nested transactions. To mix a transaction created via `BeginTransaction` with an ambient transaction (`TransactionScope`) is not supported as well. That means, if the code under test is using a transaction then you can't wrap it into another transaction to isolate the tests. Besides using a transaction one may create a new database for each test but the duration of each test increases significantly. A faster way is to use the same database but to use different (randomly created) database schemas. That way, each tests is generating a new schema, runs the migrations, executes the test und reverts all migrations after that.
 
-> For this feature the `DbContext` and the migrations must handle *[changing of the default schema at runtime](/Features/Changing-default-schema-at-runtime)*.
-
 # Usage
-
-The library expects a constructor with the following signature, but almost all methods are `virtual` so you may change them as required:
-
-``` csharp
-public DemoDbContext(DbContextOptions<DemoDbContext> options, IDbContextSchema schema)
-{
-   ...
-}
-```
 
 Derive from `SqlServerDbContextIntegrationTests<TDbContext>` and replace the generic parameter `TDbContext` with the type of your `DbContext`. Set the constructor argument `useSharedTables` to `true` to have the tests be executed in a transaction. If the code under test is using its own transaction then `useSharedTables` should be `false` so the test is executed using randomly generated database schema.
 
-The base class `SqlServerDbContextIntegrationTests` provides 3 instances of the `DbContext`: `ArrangeDbContext` for setup up the database, `ActDbContext` for actual test and `AssertDbContext` for making assertions. All instances are created equally, they are using the same `DbConntection` and `DbTransaction`and are created *lazily* on the first access of the corresponding property. 
+> If `useSharedTables` is set to `false` then the `DbContext` and the migrations must be able to handle *[changing of the default schema at runtime](/Features/Changing-default-schema-at-runtime)*.
+
+The base class `SqlServerDbContextIntegrationTests<TDbContext>` provides 3 instances of the `DbContext`: `ArrangeDbContext` for setup up the database, `ActDbContext` for actual test and `AssertDbContext` for making assertions. All instances are created equally, they are using the same `DbConnection` and `DbTransaction`and are created *lazily* on the first access of the corresponding property. 
 
 ``` csharp
 public class MyIntegrationTests : SqlServerDbContextIntegrationTests<DemoDbContext>
 {
    public MyIntegrationTests()
-      : base(useSharedTables: true)
+      : base("conn-string",
+              useSharedTables: true,
+              migrationExecutionStrategy: MigrationExecutionStrategies.Migration)
    {
    }
 
@@ -58,11 +51,17 @@ public class MyIntegrationTests : SqlServerDbContextIntegrationTests<DemoDbConte
    }
 ```
 
+Using the last parameter `migrationExecutionStrategy` you can provide whether or not and how the database structure should be created:
+* `MigrationExecutionStrategies.Migrations`: Creates the tables using EF Core Migrations
+* `MigrationExecutionStrategies.EnsureCreated`: Creates the tables using `dbContext.Database.EnsureCreated()`
+* `MigrationExecutionStrategies.NoMigration`: No migration is executed.
+
 Recommendations:
 * Redirect EF logs to the test runner output. (see [IntegrationTestsBase.cs](https://dev.azure.com/pawelgerr/_git/Thinktecture.EntityFrameworkCore?path=%2Ftests%2FThinktecture.EntityFrameworkCore.SqlServer.Tests%2FIntegrationTestsBase.cs&version=GBmaster) to get an example)
 * If `useSharedTables=true` then use different schemas for each (git)branch when running tests on CI like Azure DevOps or TeamCity.  (see method [IntegrationTestsBase.DetermineSchema()](https://dev.azure.com/pawelgerr/_git/Thinktecture.EntityFrameworkCore?path=%2Ftests%2FThinktecture.EntityFrameworkCore.SqlServer.Tests%2FIntegrationTestsBase.cs&version=GBmaster) to get an example)
 
+## Samples
 All integration tests for `Thinktecture.EntityFrameworkCore.SqlServer` are using the class `SqlServerDbContextIntegrationTests<TDbContext>`. 
 Examples:
 * [tests/../BulkInsertIntoTempTableAsync.cs](https://dev.azure.com/pawelgerr/_git/Thinktecture.EntityFrameworkCore?path=%2Ftests%2FThinktecture.EntityFrameworkCore.SqlServer.Tests%2FExtensions%2FDbContextExtensionsTests%2FBulkInsertIntoTempTableAsync.cs&version=GBmaster)
-* [tests/../RowNumber.cs](https://dev.azure.com/pawelgerr/_git/Thinktecture.EntityFrameworkCore?path=%2Ftests%2FThinktecture.EntityFrameworkCore.SqlServer.Tests%2FExtensions%2FDbFunctionsExtensionsTests%2FRowNumber.cs&version=GBmaster)
+* [tests/../RowNumber.cs](https://dev.azure.com/pawelgerr/_git/Thinktecture.EntityFrameworkCore?path=%2Ftests%2FThinktecture.EntityFrameworkCore.SqlServer.Tests%2FExtensions%2FSqlServerDbFunctionsExtensionsTests%2FRowNumber.cs&version=GBmaster)
