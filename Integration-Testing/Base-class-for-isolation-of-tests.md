@@ -55,6 +55,7 @@ Using the last parameter `migrationExecutionStrategy` you can provide whether or
 * `MigrationExecutionStrategies.Migrations`: Creates the tables using EF Core Migrations
 * `MigrationExecutionStrategies.EnsureCreated`: Creates the tables using `dbContext.Database.EnsureCreated()`
 * `MigrationExecutionStrategies.NoMigration`: No migration is executed.
+* Alternatively, you can write your own migration strategy by implmenting the interface `IMigrationExecutionStrategy`
 
 Recommendations:
 * Redirect EF logs to the test runner output. (see [IntegrationTestsBase.cs](https://dev.azure.com/pawelgerr/_git/Thinktecture.EntityFrameworkCore?path=%2Ftests%2FThinktecture.EntityFrameworkCore.SqlServer.Tests%2FIntegrationTestsBase.cs&version=GBmaster) to get an example)
