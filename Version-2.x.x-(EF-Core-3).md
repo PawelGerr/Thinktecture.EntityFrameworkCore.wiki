@@ -9,7 +9,7 @@
 
 These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/ef/core/) by a few features to make it easier to work with EF and for easier integration testing or to get more performance in some special cases.
 
-# Version 2.x.x (EF Core 3)
+# Version 2.x.x (EF Core 3.1)
 
 ## Performance
 * [Temp-Tables and Bulk-Insert (into real- and temp-tables)](/Performance/Temp%2DTables-and-Bulk%2DInsert-\(into-real%2D-and--temp%2Dtables\)) (SQL Server, SQLite)
