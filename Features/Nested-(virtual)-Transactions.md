@@ -1,5 +1,5 @@
 Required Nuget Package:
-[![Thinktecture.EntityFrameworkCore.Relational](https://img.shields.io/nuget/v/Thinktecture.EntityFrameworkCore.Relational.svg?label=Thinktecture.EntityFrameworkCore.Relational&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.Relational/)  
+[![Thinktecture.EntityFrameworkCore.Relational](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.Relational.svg?label=Thinktecture.EntityFrameworkCore.Relational&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.Relational/)  
 
 # Motivation
 Enables calling `BeginTransaction` multiple times. On first call a database transaction is started, this transaction is considered to be a *root translation*. All further calls to `BeginTransation` are creating *virtual child transactions*. **If and only if** all transactions are completed by calling the method `Commit` then the underlying database transaction is going to be committed as well. In all other cases the database transaction is going to be rolled back if the *root transaction* is completed (i.e. committed/rolled back/disposed).
