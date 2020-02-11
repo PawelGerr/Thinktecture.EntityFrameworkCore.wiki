@@ -11,7 +11,7 @@ If `BeginTransaction` is called with an `IsolationLevel` to create a *child tran
 ``` csharp
 services
    .AddDbContext<DemoDbContext>(builder => builder
-                                           .AddNestedTransactionSupport<MyTranslator>()
+                                           .AddNestedTransactionSupport()
 ```
 
 ## 2. Use the usual way
