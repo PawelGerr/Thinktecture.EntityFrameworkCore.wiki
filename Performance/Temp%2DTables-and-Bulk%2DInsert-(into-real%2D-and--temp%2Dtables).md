@@ -70,26 +70,25 @@ There are multiple overload methods to create a new temp table.
 ``` csharp
 // 1 column
 List<Guid> ids = ...;
-using(ITempTableQuery<TempTable<Guid>> tempTableQuery = await ctx.BulkInsertValuesIntoTempTableAsync(ids))
-{
-    IQueryable<TempTable<Guid>> query = tempTableQuery.Query;
-}
+using ITempTableQuery<TempTable<Guid>> tempTableQuery = await ctx.BulkInsertValuesIntoTempTableAsync(ids);
+
+IQueryable<TempTable<Guid>> query = tempTableQuery.Query;
+
 
 // 2 columns
 List<(Guid customerId, Guid productId)> tuples = ...;
-using(ITempTableQuery<TempTable<Guid,Guid>> tempTableQuery = await ctx.BulkInsertValuesIntoTempTableAsync(tuples))
-{
-    IQueryable<TempTable<Guid,Guid>> query = tempTableQuery.Query;
-}
+using ITempTableQuery<TempTable<Guid,Guid>> tempTableQuery = await ctx.BulkInsertValuesIntoTempTableAsync(tuples);
 
-// entity
+IQueryable<TempTable<Guid,Guid>> query = tempTableQuery.Query;
+
+
+// custom entity
 List<Customer> customersToInsert = ...;
-using(ITempTableQuery<Customer> tempTableQuery = await ctx.BulkInsertIntoTempTableAsync(customersToInsert))
-{
-    IQueryable<TempTable<Guid>> query = tempTableQuery.Query;
-}
+using ITempTableQuery<Customer> tempTableQuery = await ctx.BulkInsertIntoTempTableAsync(customersToInsert);
+
+IQueryable<TempTable<Guid>> query = tempTableQuery.Query;
 ```
-> Remarks: Closing the connection by disposing the `ITempTableQuery<T>` is a good practice especially if the lifetime of the `DbContext` is managed manually. On the other side, if the temp table is being used during a request of an [ASP.NET Core](https://docs.microsoft.com/en-us/aspnet/core/) application then *forgetting* to dispose the temp table is not critical in most cases because the instances of `DbContexts` (and the `DbConntections` inside them) are very short-lived and will be disposed of automatically at the end of the request. After that, the disposed `SqlConnection` is added back to internal connection pool and is being *reset* before reuse so the next request don't have access to the temp tables from the previous one.
+> Remarks: Closing the connection by disposing the `ITempTableQuery<T>` is a good practice especially if the lifetime of the `DbContext` is managed manually. On the other side, if the temp table is being used during a request of an [ASP.NET Core](https://docs.microsoft.com/en-us/aspnet/core/) application then *forgetting* to dispose the temp table is not critical in most cases because the instances of `DbContexts` (and the `DbConntections` inside them) are very short-lived and will be disposed of automatically at the end of the request. After that, the disposed `DbConnection` is added back to internal connection pool and is being *reset* before reuse so the next request don't have access to the temp tables from the previous one.
 
 ## b) Bulk insert into a "real" Table
 
