@@ -15,7 +15,8 @@ These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/
 * [Temp-Tables and Bulk-Insert (into real- and temp-tables)](/Performance/Temp%2DTables-and-Bulk%2DInsert-\(into-real%2D-and--temp%2Dtables\)) (SQL Server, SQLite)
 
 ## Features
-* [RowNumber Support](/Features/RowNumber-Support) (SQL Server)
+* [RowNumber Support](/Features/RowNumber-Support)
+* [Nested (virtual) Transactions](/Features//Nested-\(virtual\)-Transactions)
 * [Changing default schema at runtime](/Features/Changing-default-schema-at-runtime)
 * [If-Exists / If-Not-Exists checks in migrations](/Features/If%2D\(Not%2D\)Exists-checks-in-migrations) (SQL Server)
 
