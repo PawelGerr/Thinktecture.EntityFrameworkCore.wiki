@@ -10,10 +10,8 @@ Enables the usage of T-SQL function [ROW_NUMBER](https://docs.microsoft.com/en-u
 ``` csharp
 var services = new ServiceCollection() 
                        .AddDbContext<DemoDbContext>(builder => builder
-                               .UseSqlServer("conn-string", sqlOptions =>
-                                                               {
-                                                                   sqlOptions.AddRowNumberSupport();
-                                                               })
+                               .UseSqlServer("conn-string")
+                               .AddRowNumberSupport()
                                ...
 ```
 
