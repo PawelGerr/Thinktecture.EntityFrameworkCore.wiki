@@ -70,21 +70,21 @@ There are multiple overload methods to create a new temp table.
 ``` csharp
 // 1 column
 List<Guid> ids = ...;
-using ITempTableQuery<TempTable<Guid>> tempTableQuery = await ctx.BulkInsertValuesIntoTempTableAsync(ids);
+await using ITempTableQuery<TempTable<Guid>> tempTableQuery = await ctx.BulkInsertValuesIntoTempTableAsync(ids);
 
 IQueryable<TempTable<Guid>> query = tempTableQuery.Query;
 
 
 // 2 columns
 List<(Guid customerId, Guid productId)> tuples = ...;
-using ITempTableQuery<TempTable<Guid,Guid>> tempTableQuery = await ctx.BulkInsertValuesIntoTempTableAsync(tuples);
+await using ITempTableQuery<TempTable<Guid,Guid>> tempTableQuery = await ctx.BulkInsertValuesIntoTempTableAsync(tuples);
 
 IQueryable<TempTable<Guid,Guid>> query = tempTableQuery.Query;
 
 
 // custom entity
 List<Customer> customersToInsert = ...;
-using ITempTableQuery<Customer> tempTableQuery = await ctx.BulkInsertIntoTempTableAsync(customersToInsert);
+await using ITempTableQuery<Customer> tempTableQuery = await ctx.BulkInsertIntoTempTableAsync(customersToInsert);
 
 IQueryable<TempTable<Guid>> query = tempTableQuery.Query;
 ```
