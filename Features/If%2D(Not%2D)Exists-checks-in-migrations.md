@@ -27,10 +27,13 @@ migrationBuilder.CreateIndex("IX_OrderItems_ProductId", "OrderItems", "ProductId
 # Supported operations
 
 * `CreateTable` - `IfNotExists`
+* `DropTable` - `IfExists`
 * `AddColumn` - `IfNotExists`
 * `DropColumn` - `IfExists`
 * `CreateIndex` - `IfNotExists`
 * `DropIndex` - `IfExists`
+* `AddUniqueConstraint` - `IfNotExists`
+* `DropUniqueConstraint` - `IfExists`
 
 # Remarks
 The implementation of `IMigrationsSqlGenerator` will be replaced by `ThinktectureSqlServerMigrationsSqlGenerator` (derives from `SqlServerMigrationsSqlGenerator`)
