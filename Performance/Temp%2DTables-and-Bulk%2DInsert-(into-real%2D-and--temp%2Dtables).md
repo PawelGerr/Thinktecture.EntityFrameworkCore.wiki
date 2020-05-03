@@ -4,6 +4,10 @@ Required Nuget Package:
 
 Add support entities or "values" into real tables and temp tables.
 
+* [Configuration](#configuration)
+* [Usage](#usage)
+* [Limitations](#limitations)
+
 # Configuration
 
 1) At first we have to add support for bulk insert/temp tables.
@@ -106,3 +110,37 @@ await ctx.BulkInsertAsync(customersToInsert);
 // * new SqlBulkInsertOptions { EntityMembersProvider = EntityMembersProvider.From<Customer>(c => new { c.Id })}
 await ctx.BulkInsertAsync(customersToInsert, c => new { c.Id });
 ```
+
+# Limitations
+
+## Default values
+
+Dependeding on the database you may hit some limitations when using default values. The limitations are applied to both the default values defined using `HasDefaultValueSql` and `HasDefaultValue`.
+
+```csharp
+modelBuilder.Entity<Customer>(builder =>
+{
+    builder.Property(e => e.StringProperyWithSqlDefaultValue).HasDefaultValueSql("'foo'");
+    builder.Property(e => e.StringPropertyWithDefaultValue).HasDefaultValue("bar");
+});
+```
+
+The usual means of Entity Framework Core for inserting entities is able to handle the default values properly because every entity is handled individually. Generating individual SQL statements during *bulk insert* would contradict the whole idea of this feature.
+
+Possible solutions:
+* Provide all values explicitly (i.e. don't depend on the database or EF to set default values)
+* Don't insert entities as a whole, skip the properties with default values (see [How to specify properties to insert](#b\)-bulk-insert-into-a-"real"-table))
+* Use the usual means of Entity Framework Core to insert entities with default values
+
+### MS SQL Server
+
+It is not possible to trigger the default value constraint of the SQL Server if the column is `NOT NULL`
+
+* If the corresponding .NET-Property is a reference type (like a `string`) then `SqlBulkCopy` will throw a `InvalidOperationException` with a message `Column 'MyStringColumn' does not allow DBNull.Value.`
+* If the corresponding .NET-Property is a (non-Nullable) struct (like an `int`) then the value is written to the database as-is, i.e. if the .NET-value is `0` then `0` is written into database. The same is true for a `Guid`, i.e. an empty `Guid` stays `00000000-0000-0000-0000-000000000000`.
+
+If the column allows `NULL` then .NET-Value `null` will trigger the default value constraint, i.e. we get the expected result.
+
+### SQLite
+
+With SQLite the default value constraint doesn't trigger when trying to send `null / NULL / DBNull.Value` to both `NULL` and `NOT NULL` columns. The only way to trigger the constraint is not to insert the corresponding property alltogether. (see [How to specify properties to insert](#b\)-bulk-insert-into-a-"real"-table))
