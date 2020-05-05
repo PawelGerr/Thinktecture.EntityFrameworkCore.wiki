@@ -151,4 +151,4 @@ If an entity has [shadow properties](https://docs.microsoft.com/en-us/ef/core/mo
 
 ## Owned Entity Types
 
-[Owned entity types](https://docs.microsoft.com/en-us/ef/core/modeling/owned-entities) which are persisted in a **separate** table usualy use [shadow properties](https://docs.microsoft.com/en-us/ef/core/modeling/shadow-properties) thus share the same limitations.
+[Owned entity types](https://docs.microsoft.com/en-us/ef/core/modeling/owned-entities) are not supported.
