@@ -144,3 +144,11 @@ If the column allows `NULL` then .NET-Value `null` will trigger the default valu
 ### SQLite
 
 With SQLite the default value constraint doesn't trigger when trying to send `null / NULL / DBNull.Value` to both `NULL` and `NOT NULL` columns. The only way to trigger the constraint is not to insert the corresponding property alltogether. (see [How to specify properties to insert](#b\)-bulk-insert-into-a-"real"-table))
+
+## Shadow Properties
+
+If an entity has [shadow properties](https://docs.microsoft.com/en-us/ef/core/modeling/shadow-properties) then then the entity must be attached to the corresponding `DbContext` to be able to access the properties.
+
+## Owned Entity Types
+
+[Owned entity types](https://docs.microsoft.com/en-us/ef/core/modeling/owned-entities) which are persisted in a **separate** table usualy use [shadow properties](https://docs.microsoft.com/en-us/ef/core/modeling/shadow-properties) and share the same limitations.
