@@ -9,6 +9,10 @@
 
 These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/ef/core/) by a few features to make it easier to work with EF and for easier integration testing or to get more performance in some special cases.
 
+# Version 3.x.x (EF Core 5.0)
+
+Same features as in previous version besides `IEvaluatableExpressionFilter(Plugin)` because it is part of EF 5 now.
+
 # Version 2.x.x (EF Core 3.1)
 
 ## Performance
