@@ -1,6 +1,5 @@
 Migrations%3A-(Non%2D)Clustered-PK
 Migrations%3A-Identity-column
-Migrations%3A-Include%2Dcolumns
 Temp%2DTables-and-Bulk%2DInsert-(into-real%2D-and--temp%2Dtables)
 RowNumber-Support
 Count%2DDistinct-Support
@@ -9,3 +8,4 @@ Queries-accross-multiple-databases
 Changing-default-schema-at-runtime
 If%2D(Not%2D)Exists-checks-in-migrations
 Extension-method-LeftJoin
+Migrations%3A-Include%2Dcolumns
