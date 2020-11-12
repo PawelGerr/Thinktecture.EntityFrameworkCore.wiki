@@ -14,7 +14,6 @@ These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/
 
 ## Features
 * [RowNumber Support](/Features/RowNumber-Support)
-* [Count-Distinct Support](/Features/Count%2DDistinct-Support)
 * [Nested (virtual) Transactions](/Features/Nested-\(virtual\)-Transactions)
 * [Queries accross multiple databases](/Features/Queries-accross-multiple-databases) (SQL Server)
 * [Changing default schema at runtime](/Features/Changing-default-schema-at-runtime)
