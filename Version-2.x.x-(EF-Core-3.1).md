@@ -4,8 +4,8 @@
 * [Temp-Tables and Bulk-Insert (into real- and temp-tables)](/Performance/Temp%2DTables-and-Bulk%2DInsert-\(into-real%2D-and--temp%2Dtables\))
 
 ## Features
-* [RowNumber Support](/Features/RowNumber-Support)
-* [Count-Distinct Support](/Features/Count%2DDistinct-Support)
+* [RowNumber Support](/Version-2.x.x-\(EF-Core-3.1\)/RowNumber-Support)
+* [Count-Distinct Support](/Version-2.x.x-\(EF-Core-3.1\)/Count%2DDistinct-Support)
 * [Nested (virtual) Transactions](/Features/Nested-\(virtual\)-Transactions)
 * [Queries accross multiple databases](/Features/Queries-accross-multiple-databases) (SQL Server)
 * [Changing default schema at runtime](/Features/Changing-default-schema-at-runtime)
