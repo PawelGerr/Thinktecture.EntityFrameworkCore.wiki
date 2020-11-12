@@ -1,5 +1,4 @@
 Adding-custom-IRelationalTypeMappingSourcePlugin
-Adding-custom-IEvaluatableExpressionFilter
 Temp%2DTables-and-Bulk%2DInsert-(into-real%2D-and--temp%2Dtables)
 RowNumber-Support
 Count%2DDistinct-Support
@@ -11,3 +10,4 @@ Extension-method-LeftJoin
 Migrations%3A-Include%2Dcolumns
 Migrations%3A-Identity-column
 Migrations%3A-(Non%2D)Clustered-PK
+Adding-custom-IEvaluatableExpressionFilter
