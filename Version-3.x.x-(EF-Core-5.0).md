@@ -11,10 +11,6 @@ These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/
 
 # Version 3.x.x (EF Core 5.0)
 
-Same features as in previous version besides `IEvaluatableExpressionFilter(Plugin)` because it is part of EF 5 now.
-
-# Version 2.x.x (EF Core 3.1)
-
 ## Performance
 * [Temp-Tables and Bulk-Insert (into real- and temp-tables)](/Performance/Temp%2DTables-and-Bulk%2DInsert-\(into-real%2D-and--temp%2Dtables\))
 
@@ -38,17 +34,3 @@ Same features as in previous version besides `IEvaluatableExpressionFilter(Plugi
 ## Extensibility
 * [Adding custom IRelationalTypeMappingSourcePlugin](/Extensibility/Adding-custom-IRelationalTypeMappingSourcePlugin)
 * [Adding custom IEvaluatableExpressionFilter](/Extensibility/Adding-custom-IEvaluatableExpressionFilter)
-
-# Version 1.x.x (EF Core 2)
-
-## Features
-* [RowNumber Support](/Version-1.x.x-\(EF-Core-2\)/RowNumber-Support-\(EF-Core-2\)) (SQL Server)
-* [Nested (virtual) Transactions](/Version-1.x.x-\(EF-Core-2\)/Nested-\(virtual\)-Transactions)
-
-## Stability
-* [Value converter for RowVersion columns](/Version-1.x.x-\(EF-Core-2\)/RowVersion-value-converter) (SQL Server)
-
-
-## Extensibility
-* [Adding custom IExpressionFragmentTranslator](/Version-1.x.x-\(EF-Core-2\)/Adding-custom-IExpressionFragmentTranslator-and-IExpressionFragmentTranslatorPlugin)
-
