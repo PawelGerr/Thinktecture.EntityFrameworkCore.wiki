@@ -6,6 +6,7 @@ Add support entities or "values" into real tables and temp tables.
 
 * [Configuration](#configuration)
 * [Usage](#usage)
+  * [Primary Key](#primary-key)
 * [Limitations](#limitations)
 
 # Configuration
@@ -35,7 +36,7 @@ The extension method returns an instance of `EntityTypeBuilder<TEntity>` for fur
 
 > Remarks: For different column types we have to make multiple calls of `ConfigureTempTable`. For example one temp table with `Guid`, the other with `Guid?` (i.e. nullable `Guid`), the third with a `string`, etc.
 
-The temp-table entities are "key-less" by default
+The temp-table entities are "key-less" by default, i.e. they have no primary key.
 
 ``` csharp
 public class DemoDbContext : DbContext
@@ -93,6 +94,25 @@ await using ITempTableQuery<Customer> tempTableQuery = await ctx.BulkInsertIntoT
 IQueryable<TempTable<Guid>> query = tempTableQuery.Query;
 ```
 > Remarks: Closing the connection by disposing the `ITempTableQuery<T>` is a good practice especially if the lifetime of the `DbContext` is managed manually. On the other side, if the temp table is being used during a request of an [ASP.NET Core](https://docs.microsoft.com/en-us/aspnet/core/) application then *forgetting* to dispose the temp table is not critical in most cases because the instances of `DbContexts` (and the `DbConntections` inside them) are very short-lived and will be disposed of automatically at the end of the request. After that, the disposed `DbConnection` is added back to internal connection pool and is being *reset* before reuse so the next request don't have access to the temp tables from the previous one.
+
+
+### Primary Key
+
+By default, a primary key is created if the corresponding entity has a primary key defined. Use `ITempTableBulkInsertOptions` to change this behavior.
+
+``` csharp
+var options = new SqlServerTempTableBulkInsertOptions
+{ 
+    PrimaryKeyCreation = PrimaryKeyPropertiesProviders.EntityTypeConfiguration // default
+};
+await ctx.BulkInsertAsync(customersToInsert, options);
+```
+
+Alternatives are:
+* `PrimaryKeyPropertiesProviders.None`: No primary key is created.
+* `PrimaryKeyPropertiesProviders.AdaptiveEntityTypeConfiguration`: Creates a primary key according to the configuration of the entity. Properties are skipped which are not part of the actual temp table.
+* `PrimaryKeyPropertiesProviders.AdaptiveForced`: Creates a primary key according to the configuration of the entity. If the entity is keyless then all its properties are used for creation of the primary key. Columns which are not part of the actual temp table are skipped.
+* A custom implementation of `IPrimaryKeyPropertiesProvider`.
 
 ## b) Bulk insert into a "real" Table
 
