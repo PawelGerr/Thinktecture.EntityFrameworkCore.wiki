@@ -114,6 +114,17 @@ Alternatives are:
 * `PrimaryKeyPropertiesProviders.AdaptiveForced`: Creates a primary key according to the configuration of the entity. If the entity is keyless then all its properties are used for creation of the primary key. Columns which are not part of the actual temp table are skipped.
 * A custom implementation of `IPrimaryKeyPropertiesProvider`.
 
+
+When using this feature with **MS SQL Server** then you can specify **when** the primary key should be created: `BeforeBulkInsert` or `AfterBulkInsert` (default).
+
+``` csharp
+var options = new SqlServerTempTableBulkInsertOptions
+{ 
+    MomentOfPrimaryKeyCreation = MomentOfSqlServerPrimaryKeyCreation.AfterBulkInsert // default
+};
+await ctx.BulkInsertAsync(customersToInsert, options);
+```
+
 ## b) Bulk insert into a "real" Table
 
 Bulk insert of entities into a "real" (i.e. non-temp) table works virtually the same as with temp table.
