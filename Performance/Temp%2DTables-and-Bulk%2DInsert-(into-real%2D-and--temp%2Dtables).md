@@ -160,7 +160,7 @@ The usual means of Entity Framework Core for inserting entities is able to handl
 
 Possible solutions:
 * Provide all values explicitly (i.e. don't depend on the database or EF to set default values)
-* Don't insert entities as a whole, skip the properties with default values (see [How to specify properties to insert](#b\)-bulk-insert-into-a-"real"-table))
+* Don't insert entities as a whole, skip the properties with default values (see section [Bulk insert into a "real" Table](#b\)-bulk-insert-into-a-"real"-table) to know how to specify properties to insert)
 * Use the usual means of Entity Framework Core to insert entities with default values
 
 ### MS SQL Server
@@ -174,7 +174,7 @@ If the column allows `NULL` then .NET-Value `null` will trigger the default valu
 
 ### SQLite
 
-With SQLite the default value constraint doesn't trigger when trying to send `null / NULL / DBNull.Value` to both `NULL` and `NOT NULL` columns. The only way to trigger the constraint is not to insert the corresponding property alltogether. (see [How to specify properties to insert](#b\)-bulk-insert-into-a-"real"-table))
+With SQLite the default value constraint doesn't trigger when trying to send `null / NULL / DBNull.Value` to both `NULL` and `NOT NULL` columns. The only way to trigger the constraint is not to insert the corresponding property alltogether. (see section [Bulk insert into a "real" Table](#b\)-bulk-insert-into-a-"real"-table) to know how to specify properties to insert)
 
 ## Shadow Properties
 
