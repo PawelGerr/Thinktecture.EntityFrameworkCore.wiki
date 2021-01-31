@@ -11,7 +11,7 @@ These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/
 
 ## Performance
 * [Temp-Tables and Bulk-Insert (into real- and temp-tables)](/Performance/Temp%2DTables-and-Bulk%2DInsert-\(into-real%2D-and--temp%2Dtables\))
-* [Bulk-Delete] (/Performance/Bulk%2DDelete)
+* [Bulk-Delete](/Performance/Bulk%2DDelete)
 
 ## Features
 * [RowNumber Support](/Features/RowNumber-Support)
