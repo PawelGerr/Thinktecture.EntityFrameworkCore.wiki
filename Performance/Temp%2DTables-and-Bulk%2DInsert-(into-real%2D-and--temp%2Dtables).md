@@ -6,7 +6,7 @@ Adds support for creation of temp tables and for insert of entities into temp ta
 
 * [Configuration](#configuration)
 * [Usage](#usage)
-* [Customizing](#customizing)
+* [Customization](#customization)
   * [Skipping properties](#skipping-properties)
   * [Primary key creation](#primary-key-creation)
 * [Limitations](#limitations)
@@ -32,7 +32,7 @@ var services = new ServiceCollection()
                                //                          })
 ```
 
-# Configure Custom Temp Tables (optional)
+## Configure Custom Temp Tables (optional)
 
 Entities, which are in the `DbContext` don't need further configuration.
 
@@ -91,7 +91,7 @@ As can be seen in the example above the interface `ITempTableQuery<T>` is return
 
 > Remarks: Closing the connection by disposing the `ITempTableQuery<T>` is a good practice especially if the lifetime of the `DbContext` is managed manually. On the other side, if the temp table is being used during a request of an [ASP.NET Core](https://docs.microsoft.com/en-us/aspnet/core/) application then *forgetting* to dispose the temp table is not critical in most cases because the instances of `DbContexts` (and the `DbConntection` inside them) are very short-lived and will be disposed of automatically at the end of the request. After that, the disposed `DbConnection` is added back to internal connection pool and is being *reset* before reuse so the next request don't have access to the temp tables from the previous one.
 
-# Customizing
+# Customization
 
 Use the corresponding implementation of `ITempTableBulkInsertOptions` to configure the creation of the temp tables and/or the insert of entities into temp table.
 
@@ -100,12 +100,27 @@ Use the corresponding implementation of `ITempTableBulkInsertOptions` to configu
 
 ## Skipping properties
 
+By default, all properties of an entity are going to be inserted.
+
+1) Use the method overload with a lambda expression to specify the columns to insert.
+
+```csharp
+await using var tempTableQuery = await ctx.BulkInsertIntoTempTableAsync(customersToInsert, c => new { c.Id, c.FirstName });
+```
+
+2) Alternatively, you can use the `ITempTableBulkInsertOptions` directly.
+
+```csharp
+var options = new SqlServerTempTableBulkInsertOptions
+              {
+                 PropertiesToInsert = EntityPropertiesProvider.From<Customer>(c => new { c.Id, c.FirstName })
+              };
+await using var tempTableQuery = await ctx.BulkInsertIntoTempTableAsync(customersToInsert, options);
+```
+
 ## Primary Key Creation
 
 By default, a primary key is created if the corresponding entity has a primary key defined. Use the corresponding implementation of `ITempTableBulkInsertOptions` to change this behavior.
-
-* SQL Server: `SqlServerTempTableBulkInsertOptions`
-* SQLite: `SqliteTempTableBulkInsertOptions`
 
 ``` csharp
 var options = new SqlServerTempTableBulkInsertOptions
@@ -152,24 +167,23 @@ The Entity Framework Core is able to handle default values properly because ever
 Possible solutions:
 * Provide all values explicitly (i.e. don't depend on the database or EF to set default values)
 * Don't insert entities as a whole, skip the properties with default values
-* Use the usual means of Entity Framework Core to insert entities with default values
 
 ### MS SQL Server
 
 It is not possible to trigger the default value constraint of the SQL Server if the column is `NOT NULL`
 
 * If the corresponding .NET-Property is a reference type (like a `string`) then `SqlBulkCopy` will throw a `InvalidOperationException` with a message `Column 'MyStringColumn' does not allow DBNull.Value.`
-* If the corresponding .NET-Property is a (non-Nullable) struct (like an `int`) then the value is written to the database as-is, i.e. if the .NET-value is `0` then `0` is written into database. The same is true for a `Guid`, i.e. an empty `Guid` stays `00000000-0000-0000-0000-000000000000`.
+* If the corresponding .NET-Property is a not-nullable struct (like an `int`) then the value is written to the database as-is, i.e. if the .NET-value is `0` then `0` is written into database. The same is true for a `Guid`, i.e. an empty `Guid` stays `00000000-0000-0000-0000-000000000000`.
 
 If the column allows `NULL` then .NET-Value `null` will trigger the default value constraint, i.e. we get the expected result.
 
 ### SQLite
 
-With SQLite the default value constraint doesn't trigger when trying to send `null / NULL / DBNull.Value` to both `NULL` and `NOT NULL` columns. The only way to trigger the constraint is not to insert the corresponding property alltogether. (see section [Bulk insert into a "real" Table](#b\)-bulk-insert-into-a-"real"-table) to know how to specify properties to insert)
+With SQLite the default value constraint doesn't trigger when trying to send `null / NULL / DBNull.Value` to both `NULL` and `NOT NULL` columns. The only way to trigger the constraint is not to insert the corresponding property alltogether.
 
 ## Shadow Properties
 
-If an entity has [shadow properties](https://docs.microsoft.com/en-us/ef/core/modeling/shadow-properties) then then the entity must be attached to the corresponding `DbContext` to be able to access the properties.
+If an entity has [shadow properties](https://docs.microsoft.com/en-us/ef/core/modeling/shadow-properties) then the entity must be attached to the corresponding `DbContext` to be able to access the properties.
 
 ## Owned Entity Types
 
