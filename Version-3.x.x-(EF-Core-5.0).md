@@ -13,6 +13,7 @@ These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/
 * [Temp-Tables](/Performance/Temp%2DTables)
 * [Bulk-Insert](/Performance/Bulk%2DInsert)
 * [Bulk-Update](/Performance/Bulk%2DUpdate)
+* [Bulk-Upsert (Insert-or-Update)](/Performance/Bulk%2DUpsert-\(Insert%2Dor%2DUpdate\))
 * [Bulk-Delete](/Performance/Bulk%2DDelete)
 * [Truncate Tables](/Performance/Truncate-Tables)
 
