@@ -18,17 +18,13 @@ var services = new ServiceCollection()
                                // SQL Server
                                .UseSqlServer("conn-string", sqlOptions =>
                                                             {
-                                                                 sqlOptions.AddTempTableSupport();
-
-                                                                 // alternatively, if no temp-tables are needed
-                                                                 // Remarks: "TempTableSupport" includes "BulkOperationSupport" automatically
-                                                                 // sqlOptions.AddBulkOperationSupport();
-                                                               })
+                                                                 sqlOptions.AddBulkOperationSupport();
+                                                            })
                                // SQLite
                                //.UseSqlite("conn-string", sqlOptions =>
-                               //                             {
-                               //                                  sqlOptions.AddTempTableSupport();
-                               //                             })
+                               //                          {
+                               //                                sqlOptions.AddBulkOperationSupport();
+                               //                          })
 ```
 
 2) **[For Custom Temp Tables only]** Before using a temp table with EF Core we have to *introduce* it to our `DbContext` using the extension method `ConfigureTempTable` with desired column type(s).
