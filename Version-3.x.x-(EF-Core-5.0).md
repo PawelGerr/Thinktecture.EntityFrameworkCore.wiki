@@ -10,7 +10,7 @@
 These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/ef/core/) by a few features to make it easier to work with EF and for easier integration testing or to get more performance in some special cases.
 
 ## Performance
-* [Temp-Tables and Bulk-Insert (into real- and temp-tables)](/Performance/Temp%2DTables)
+* [Temp-Tables](/Performance/Temp%2DTables)
 * [Bulk-Delete](/Performance/Bulk%2DDelete)
 * [Truncate Tables](/Performance/Truncate-Tables)
 
