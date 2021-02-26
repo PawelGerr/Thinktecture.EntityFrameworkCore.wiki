@@ -46,7 +46,7 @@ await ctx.BulkInsertAsync(customersToInsert);
 // alternative ways to specify the column(s):
 // * c => new { c.Id }
 // * c => c.Id
-// * new SqlBulkInsertOptions { EntityMembersProvider = EntityMembersProvider.From<Customer>(c => new { c.Id })}
+// * new SqlBulkInsertOptions { PropertiesToInsert = EntityMembersProvider.From<Customer>(c => new { c.Id })}
 await ctx.BulkInsertAsync(customersToInsert, c => new { c.Id });
 ```
 
