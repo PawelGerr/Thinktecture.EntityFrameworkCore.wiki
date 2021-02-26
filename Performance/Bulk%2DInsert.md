@@ -10,7 +10,7 @@ Allows bulk-insert of entities.
 
 ## Enable bulk-insert support
 
-Enable temp table support using extension method `AddBulkOperationSupport`.
+Enable bulk-insert support using extension method `AddBulkOperationSupport`.
 
 ``` csharp
 var services = new ServiceCollection() 
@@ -31,7 +31,7 @@ var services = new ServiceCollection()
 
 Use one of the method overloads `BulkInsertAsync` to bulk-insert entities.
 
-Use the corresponding implementation of `IBulkInsertOptions` to configure the creation of the temp tables and/or the insert of entities into temp table.
+Use the corresponding implementation of `IBulkInsertOptions` to configure the the insert of entities.
 
 * SQL Server: `SqlServerBulkInsertOptions`
 * SQLite: `SqliteBulkInsertOptions`
