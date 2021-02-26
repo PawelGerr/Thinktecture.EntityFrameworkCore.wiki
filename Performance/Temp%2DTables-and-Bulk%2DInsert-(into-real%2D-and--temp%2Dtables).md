@@ -2,16 +2,19 @@ Required Nuget Package:
 [![Thinktecture.EntityFrameworkCore.SqlServer](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.SqlServer.svg?label=Thinktecture.EntityFrameworkCore.SqlServer&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.SqlServer/)
 [![Thinktecture.EntityFrameworkCore.Sqlite](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.Sqlite.svg?label=Thinktecture.EntityFrameworkCore.Sqlite&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.Sqlite/)
 
-Add support entities or "values" into real tables and temp tables.
+Adds support for creation of temp tables and for insert of entities into temp tables.
 
 * [Configuration](#configuration)
 * [Usage](#usage)
-  * [Primary Key](#primary-key)
+* [Primary key creation](#primary-key-creation)
 * [Limitations](#limitations)
 
 # Configuration
 
-1) At first we have to add support for bulk insert/temp tables.
+## Enable temp table support
+
+Enable temp table support using extension method `AddBulkOperationSupport`.
+
 ``` csharp
 var services = new ServiceCollection() 
                        .AddDbContext<DemoDbContext>(builder => builder
@@ -27,8 +30,11 @@ var services = new ServiceCollection()
                                //                          })
 ```
 
-2) **[For Custom Temp Tables only]** Before using a temp table with EF Core we have to *introduce* it to our `DbContext` using the extension method `ConfigureTempTable` with desired column type(s).
-The extension method returns an instance of `EntityTypeBuilder<TEntity>` for further configuration if necessary.
+# Configure Custom Temp Tables (optional)
+
+Entities, which are in the `DbContext` don't need further configuration.
+
+Before using a (custom) temp table with EF Core we have to *introduce* it to our `DbContext` using the extension method `ConfigureTempTable` with desired column type(s). The extension method returns an instance of `EntityTypeBuilder<TEntity>` for further configuration if necessary.
 
 > Remarks: For different column types we have to make multiple calls of `ConfigureTempTable`. For example one temp table with `Guid`, the other with `Guid?` (i.e. nullable `Guid`), the third with a `string`, etc.
 
@@ -44,29 +50,18 @@ public class DemoDbContext : DbContext
       ...
 
       modelBuilder.ConfigureTempTable<Guid>(isKeyless: true); // introduces a table with 1 column of type Guid
-      modelBuilder.ConfigureTempTable<Guid, Guid>();          // intraduces a table with 2 columns
+      modelBuilder.ConfigureTempTable<Guid, Guid>();          // introduces a table with 2 columns
       modelBuilder.ConfigureTempTableEntity<MyTempTable>();   // custom type with N columns
    }
 }
 ```
 
-After introduction of the temp tables we now may use them as often as needed.
 
 # Usage
 
-## a) Bulk insert into a Temp Table
-When inserting data into a temp table then the interface `ITempTableQuery<T>` is returned instead of returning the `IQueryable<T>` directly. The only reason for *wrapping* the `IQueryable<T>` is so the caller is able to `Dispose` (i.e. `DROP`) the temp table and to close the previously opened connection.
+Use of the extension methods overloads of `BulkInsertValuesIntoTempTableAsync`/`BulkInsertIntoTempTableAsync` to create a temp table and to insert data into it.
 
-> Remarks: The `SqlConnection`/`SqliteConnection` is opened before creation of a temp table automatically. The connection must stay open the whole time becase a temp table becomes not accessible after the connection has been closed.
-
-``` csharp
-public interface ITempTableQuery<T> : IDisposable
-{
-      IQueryable<T> Query { get; }
-}
-```
-
-There are multiple overload methods to create a new temp table.
+> Remarks: The `SqlConnection`/`SqliteConnection` is opened before creation of a temp table automatically. The connection must stay open the whole time because a temp table becomes not accessible after the connection is closed.
 
 ``` csharp
 // 1 column
@@ -89,10 +84,13 @@ await using ITempTableQuery<Customer> tempTableQuery = await ctx.BulkInsertIntoT
 
 IQueryable<TempTable<Guid>> query = tempTableQuery.Query;
 ```
-> Remarks: Closing the connection by disposing the `ITempTableQuery<T>` is a good practice especially if the lifetime of the `DbContext` is managed manually. On the other side, if the temp table is being used during a request of an [ASP.NET Core](https://docs.microsoft.com/en-us/aspnet/core/) application then *forgetting* to dispose the temp table is not critical in most cases because the instances of `DbContexts` (and the `DbConntections` inside them) are very short-lived and will be disposed of automatically at the end of the request. After that, the disposed `DbConnection` is added back to internal connection pool and is being *reset* before reuse so the next request don't have access to the temp tables from the previous one.
+
+As can be seen in the example above the interface `ITempTableQuery<T>` is returned, instead of returning the `IQueryable<T>` directly. The only reason for *wrapping* the `IQueryable<T>` is so the caller is able to `Dispose` (i.e. `DROP`) the temp table and to close the previously opened connection.
+
+> Remarks: Closing the connection by disposing the `ITempTableQuery<T>` is a good practice especially if the lifetime of the `DbContext` is managed manually. On the other side, if the temp table is being used during a request of an [ASP.NET Core](https://docs.microsoft.com/en-us/aspnet/core/) application then *forgetting* to dispose the temp table is not critical in most cases because the instances of `DbContexts` (and the `DbConntection` inside them) are very short-lived and will be disposed of automatically at the end of the request. After that, the disposed `DbConnection` is added back to internal connection pool and is being *reset* before reuse so the next request don't have access to the temp tables from the previous one.
 
 
-### Primary Key
+# Primary Key Creation
 
 By default, a primary key is created if the corresponding entity has a primary key defined. Use `ITempTableBulkInsertOptions` to change this behavior.
 
@@ -119,23 +117,6 @@ var options = new SqlServerTempTableBulkInsertOptions
     MomentOfPrimaryKeyCreation = MomentOfSqlServerPrimaryKeyCreation.AfterBulkInsert // default
 };
 await ctx.BulkInsertAsync(customersToInsert, options);
-```
-
-## b) Bulk insert into a "real" Table
-
-Bulk insert of entities into a "real" (i.e. non-temp) table works virtually the same as with temp table.
-
-``` csharp
-// entity as a whole
-List<Customer> customersToInsert = ...;
-await ctx.BulkInsertAsync(customersToInsert);
-
-// only "Id" has to be sent to the DB
-// alternative ways to specify the column(s):
-// * c => new { c.Id }
-// * c => c.Id
-// * new SqlBulkInsertOptions { EntityMembersProvider = EntityMembersProvider.From<Customer>(c => new { c.Id })}
-await ctx.BulkInsertAsync(customersToInsert, c => new { c.Id });
 ```
 
 # Limitations
