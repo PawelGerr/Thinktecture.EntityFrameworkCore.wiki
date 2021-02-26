@@ -39,7 +39,7 @@ Use the corresponding implementation of `IBulkInsertOptions` to configure the th
 ``` csharp
 List<Customer> customersToInsert = ...;
 
-// insert entity as a whole
+// insert entities as a whole
 await ctx.BulkInsertAsync(customersToInsert);
 
 // only "Id" has to be sent to the DB
