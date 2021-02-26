@@ -1,6 +1,6 @@
-Bulk%2DUpsert-(Insert%2Dor%2DUpdate)
 Temp%2DTables
 Bulk%2DInsert
 Bulk%2DUpdate
+Bulk%2DUpsert-(Insert%2Dor%2DUpdate)
 Bulk%2DDelete
 Truncate-Tables
