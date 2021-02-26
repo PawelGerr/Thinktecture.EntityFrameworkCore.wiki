@@ -6,7 +6,9 @@ Adds support for creation of temp tables and for insert of entities into temp ta
 
 * [Configuration](#configuration)
 * [Usage](#usage)
-* [Primary key creation](#primary-key-creation)
+* [Customizing](#customizing)
+  * [Skipping properties](#skipping-properties)
+  * [Primary key creation](#primary-key-creation)
 * [Limitations](#limitations)
 
 # Configuration
@@ -89,10 +91,21 @@ As can be seen in the example above the interface `ITempTableQuery<T>` is return
 
 > Remarks: Closing the connection by disposing the `ITempTableQuery<T>` is a good practice especially if the lifetime of the `DbContext` is managed manually. On the other side, if the temp table is being used during a request of an [ASP.NET Core](https://docs.microsoft.com/en-us/aspnet/core/) application then *forgetting* to dispose the temp table is not critical in most cases because the instances of `DbContexts` (and the `DbConntection` inside them) are very short-lived and will be disposed of automatically at the end of the request. After that, the disposed `DbConnection` is added back to internal connection pool and is being *reset* before reuse so the next request don't have access to the temp tables from the previous one.
 
+# Customizing
 
-# Primary Key Creation
+Use the corresponding implementation of `ITempTableBulkInsertOptions` to configure the creation of the temp tables and/or the insert of entities into temp table.
 
-By default, a primary key is created if the corresponding entity has a primary key defined. Use `ITempTableBulkInsertOptions` to change this behavior.
+* SQL Server: `SqlServerTempTableBulkInsertOptions`
+* SQLite: `SqliteTempTableBulkInsertOptions`
+
+## Skipping properties
+
+## Primary Key Creation
+
+By default, a primary key is created if the corresponding entity has a primary key defined. Use the corresponding implementation of `ITempTableBulkInsertOptions` to change this behavior.
+
+* SQL Server: `SqlServerTempTableBulkInsertOptions`
+* SQLite: `SqliteTempTableBulkInsertOptions`
 
 ``` csharp
 var options = new SqlServerTempTableBulkInsertOptions
@@ -104,6 +117,7 @@ await ctx.BulkInsertAsync(customersToInsert, options);
 
 Alternatives are:
 * `PrimaryKeyPropertiesProviders.None`: No primary key is created.
+* `PrimaryKeyPropertiesProviders.EntityTypeConfiguration`: The primary key is cretead according the entity configuration.
 * `PrimaryKeyPropertiesProviders.AdaptiveEntityTypeConfiguration`: Creates a primary key according to the configuration of the entity. Properties are skipped which are not part of the actual temp table.
 * `PrimaryKeyPropertiesProviders.AdaptiveForced`: Creates a primary key according to the configuration of the entity. If the entity is keyless then all its properties are used for creation of the primary key. Columns which are not part of the actual temp table are skipped.
 * A custom implementation of `IPrimaryKeyPropertiesProvider`.
@@ -133,11 +147,11 @@ modelBuilder.Entity<Customer>(builder =>
 });
 ```
 
-The usual means of Entity Framework Core for inserting entities is able to handle the default values properly because every entity is handled individually. Generating individual SQL statements during *bulk insert* would contradict the whole idea of this feature.
+The Entity Framework Core is able to handle default values properly because every entity is handled individually. Generating individual SQL statements during *bulk insert* would contradict the whole idea of this feature.
 
 Possible solutions:
 * Provide all values explicitly (i.e. don't depend on the database or EF to set default values)
-* Don't insert entities as a whole, skip the properties with default values (see section [Bulk insert into a "real" Table](#b\)-bulk-insert-into-a-"real"-table) to know how to specify properties to insert)
+* Don't insert entities as a whole, skip the properties with default values
 * Use the usual means of Entity Framework Core to insert entities with default values
 
 ### MS SQL Server
