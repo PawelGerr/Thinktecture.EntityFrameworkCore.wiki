@@ -9,6 +9,7 @@ Adds support for creation of temp tables and for insert of entities into temp ta
 * [Customization](#customization)
   * [Skipping properties](#skipping-properties)
   * [Primary key creation](#primary-key-creation)
+* [Recommendations](#recommendations)
 * [Limitations](#limitations)
 
 # Configuration
@@ -147,6 +148,8 @@ var options = new SqlServerTempTableBulkInsertOptions
 };
 await ctx.BulkInsertAsync(customersToInsert, options);
 ```
+
+# Recommendations
 
 # Limitations
 
