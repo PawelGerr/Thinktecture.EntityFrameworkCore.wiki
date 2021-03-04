@@ -151,6 +151,8 @@ await ctx.BulkInsertAsync(customersToInsert, options);
 
 # Recommendations
 
+* Use keyless entities for temp tables, otherwise EF enables change tracking. To prevent unexpected behavior, the temp table query (i.e. `IQueryable<T>`) will come with `AsNoTracking()`.
+
 # Limitations
 
 ## Default values
