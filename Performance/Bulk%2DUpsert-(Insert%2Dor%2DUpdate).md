@@ -58,7 +58,7 @@ await ctx.BulkInsertOrUpdateAsync(new[] { newCustomer, customer },
                                   propertiesToMatchOn: c => c.Id);
 ```
 
-## Feature Insert-only
+## Feature: Insert-only
 
 By providing 0 `PropertiesToUpdate ` the `UPDATE` part is skipped completely.
 
