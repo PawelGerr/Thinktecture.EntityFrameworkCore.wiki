@@ -46,7 +46,7 @@ await ctx.BulkUpdateAsync(customersToUpdate);
 // alternative ways to specify the column(s):
 // * c => new { c.Id }
 // * c => c.Id
-// * new SqlServerBulkUpdateOptions{ PropertiesToUpdate = EntityMembersProvider.From<Customer>(c => new { c.Id })}
+// * new SqlServerBulkUpdateOptions{ PropertiesToUpdate = EntityPropertiesProvider.From<Customer>(c => new { c.Id })}
 await ctx.BulkUpdateAsync(customersToUpdate, c => new { c.Id });
 
 // use "propertiesToMatchOn" to specify the key properties to perform the JOIN on
