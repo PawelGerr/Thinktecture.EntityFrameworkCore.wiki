@@ -46,9 +46,9 @@ await ctx.BulkInsertOrUpdateAsync(customersToUpsert, propertiesToUpdate: c => ne
 
 var options = new SqlServerBulkInsertOrUpdateOptions
               {
-                  PropertiesToInsert = EntityMembersProvider.From<Customer>(c => new { c.Id, c.FirstName })
-                  PropertiesToUpdate = EntityMembersProvider.From<Customer>(c => new { c.FirstName })
-                  KeyProperties = EntityMembersProvider.From<Customer>(c => new { c.Id })
+                  PropertiesToInsert = EntityPropertiesProvider.From<Customer>(c => new { c.Id, c.FirstName })
+                  PropertiesToUpdate = EntityPropertiesProvider.From<Customer>(c => new { c.FirstName })
+                  KeyProperties = EntityPropertiesProvider.From<Customer>(c => new { c.Id })
               };
 await ctx.BulkInsertOrUpdateAsync(customersToUpsert, options);
 
@@ -56,6 +56,21 @@ await ctx.BulkInsertOrUpdateAsync(new[] { newCustomer, customer },
                                   propertiesToInsert: c => new { c.Id, c.FirstName },
                                   propertiesToUpdate: c => c.FirstName,
                                   propertiesToMatchOn: c => c.Id);
+```
+
+## Feature Insert-only
+
+By providing 0 `PropertiesToUpdate ` the `UPDATE` part is skipped completely.
+
+```csharp
+var options = new SqlServerBulkInsertOrUpdateOptions
+              {
+                  PropertiesToUpdate = EntityPropertiesProvider.Empty
+              };
+await ctx.BulkInsertOrUpdateAsync(customersToUpsert, options);
+
+await ctx.BulkInsertOrUpdateAsync(new[] { newCustomer, customer },
+                                  propertiesToUpdate: x => new { });
 ```
 
 # Limitations
