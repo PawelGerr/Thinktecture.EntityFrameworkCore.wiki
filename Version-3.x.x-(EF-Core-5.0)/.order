@@ -13,7 +13,7 @@ If%2D(Not%2D)Exists-checks-in-migrations-(SQL-Server)
 Extension-method-LeftJoin
 Migrations%3A-Include%2Dcolumns-(SQL-Server)
 Migrations%3A-Identity-column-(SQL-Server)
+Migrations%3A-(Non%2D)Clustered-PK-(SQL-Server)
 Adding-custom-IEvaluatableExpressionFilter
 Adding-custom-IRelationalTypeMappingSourcePlugin
 Base-class-for-isolation-of-tests
-Migrations%3A-(Non%2D)Clustered-PK-(SQL-Server)
