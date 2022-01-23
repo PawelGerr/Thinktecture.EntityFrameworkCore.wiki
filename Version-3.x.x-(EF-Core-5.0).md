@@ -14,7 +14,7 @@ These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/
 * [Table Hints](/Features/Table-Hints-\(SQL-Server\)) (SQL Server)
 * [Queries accross multiple databases](/Features/Queries-accross-multiple-databases) (SQL Server)
 * [Changing default schema at runtime](/Features/Changing-default-schema-at-runtime)
-* [If-Exists / If-Not-Exists checks in migrations](/Features/If%2D\(Not%2D\)Exists-checks-in-migrations) (SQL Server)
+* [If-Exists / If-Not-Exists checks in migrations](/Features/If%2D\(Not%2D\)Exists-checks-in-migrations-\(SQL-Server\)) (SQL Server)
 
 ## Convenience
 * [Extension method LeftJoin](/Convenience/Extension-method-LeftJoin)
