@@ -4,6 +4,7 @@ Bulk%2DUpdate
 Bulk%2DUpsert-(Insert%2Dor%2DUpdate)
 Bulk%2DDelete
 Truncate-Tables
+RowNumber-Support
 Adding-custom-IEvaluatableExpressionFilter
 Adding-custom-IRelationalTypeMappingSourcePlugin
 Base-class-for-isolation-of-tests
@@ -16,4 +17,3 @@ Changing-default-schema-at-runtime
 Queries-accross-multiple-databases
 Table-Hints-(SQL-Server)
 Nested-(virtual)-Transactions
-RowNumber-Support
