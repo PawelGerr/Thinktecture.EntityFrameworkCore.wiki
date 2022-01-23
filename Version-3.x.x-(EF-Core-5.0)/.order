@@ -8,6 +8,7 @@ RowNumber-Support
 Nested-(virtual)-Transactions
 Table-Hints-(SQL-Server)
 Queries-accross-multiple-databases
+Changing-default-schema-at-runtime
 Adding-custom-IEvaluatableExpressionFilter
 Adding-custom-IRelationalTypeMappingSourcePlugin
 Base-class-for-isolation-of-tests
@@ -16,4 +17,3 @@ Migrations%3A-Identity-column-(SQL-Server)
 Migrations%3A-Include%2Dcolumns-(SQL-Server)
 Extension-method-LeftJoin
 If%2D(Not%2D)Exists-checks-in-migrations-(SQL-Server)
-Changing-default-schema-at-runtime
