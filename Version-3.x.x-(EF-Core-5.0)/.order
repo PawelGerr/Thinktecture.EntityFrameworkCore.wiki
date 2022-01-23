@@ -1,6 +1,7 @@
 Temp%2DTables
 Bulk%2DInsert
 Bulk%2DUpdate
+Bulk%2DUpsert-(Insert%2Dor%2DUpdate)
 Adding-custom-IEvaluatableExpressionFilter
 Adding-custom-IRelationalTypeMappingSourcePlugin
 Base-class-for-isolation-of-tests
@@ -16,4 +17,3 @@ Nested-(virtual)-Transactions
 RowNumber-Support
 Truncate-Tables
 Bulk%2DDelete
-Bulk%2DUpsert-(Insert%2Dor%2DUpdate)
