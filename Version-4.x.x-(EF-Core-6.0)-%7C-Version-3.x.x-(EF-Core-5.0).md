@@ -32,7 +32,7 @@ These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/
 * [Migrations: (non-)clustered PK](/Convenience/Migrations:-\(Non%2D\)Clustered-PK-\(SQL-Server\)) (SQL Server)
 
 ## Integration Testing
-* [Base class for isolation of tests](/Integration-Testing/Base-class-for-isolation-of-tests) (SQL Server, SQLite)
+* [Base class for isolation of tests](/Integration-Testing/Isolation-of-tests) (SQL Server, SQLite)
 
 ## Extensibility
 * [Adding custom IRelationalTypeMappingSourcePlugin](/Extensibility/Adding-custom-IRelationalTypeMappingSourcePlugin)
