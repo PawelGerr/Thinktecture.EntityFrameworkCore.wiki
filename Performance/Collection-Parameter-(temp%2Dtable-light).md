@@ -124,7 +124,6 @@ public record MyParameter(
 Alternatively, you can control virtually the whole JSON serialization by passing in your `JsonSerializerOptions` with custom `JsonConverters`.
 
 ```csharp
-``` csharp
 var services = new ServiceCollection() 
                        .AddDbContext<DemoDbContext>(builder => builder
                                // SQL Server
@@ -135,5 +134,3 @@ var services = new ServiceCollection()
                                                                  sqlOptions.AddCollectionParameterSupport(jsonSerializerOptions);
                                                             })
 ```
-```
-
