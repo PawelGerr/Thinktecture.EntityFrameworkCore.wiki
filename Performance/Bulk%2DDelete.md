@@ -25,7 +25,18 @@ var services = new ServiceCollection()
 # Usage
 
 ``` csharp
+// delete customers with specific condition
 var affectedRows = await ctx.Customers
                             .Where(c => c.FirstName == "Customer To Delete")
+                            .BulkDeleteAsync();
+
+// delete customers with specified Ids
+List<Guid> customerIds = ...;
+
+await using var tempTable = await ctx.BulkInsertValuesIntoTempTableAsync(customerIds);
+IQueryable<Guid> customerIdsQuery = tempTable.Query;
+
+var affectedRows = await ctx.Customers
+                            .Where(c => customerIdsQuery.Contains(c.Id))
                             .BulkDeleteAsync();
 ```
