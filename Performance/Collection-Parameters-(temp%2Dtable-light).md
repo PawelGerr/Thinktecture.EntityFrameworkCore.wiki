@@ -94,7 +94,7 @@ var customers = await ctx.Customers
 
 # Behind the scenes
 
-The provided values to `CreateScalarCollectionParameter` and objects `ConfigureComplexCollectionParameter` are serialized to JSON using the library `System.Text.Json`. The JSON-string is send as a `SqlParameter` to the database and is processed using `OPENJSON`.
+The provided values to `CreateScalarCollectionParameter` and objects to `ConfigureComplexCollectionParameter` are serialized to JSON using the library `System.Text.Json`. The JSON-string is sent as a `SqlParameter` to the database and is processed using `OPENJSON`.
 
 This approach usually don't require any adjustments on anything when working with **scalar values**.
 
@@ -113,7 +113,7 @@ Default JSON serialization is:
 
 As we can see the JSON properties `Column1` and `Column2` match the .NET property names `Column1` and `Column2`. With default configurations of `System.Text.Json` the names should match automatically.
 
-If not (for some reason), then you can adjust it with `JsonPropertyNameAttribute`.
+If not (for some reason), then you can adjust the names with `JsonPropertyNameAttribute`.
 
 ``` csharp
 public record MyParameter(
