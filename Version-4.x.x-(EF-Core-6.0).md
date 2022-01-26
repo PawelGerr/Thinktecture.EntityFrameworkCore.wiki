@@ -21,7 +21,7 @@ These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/
 * [Truncate Tables](/Performance/Truncate-Tables)
 
 ## Features
-* [Collection Parameters (temp-tables *light*)](/Features/Collection-Parameters-\(temp%2Dtables-light\))
+* [Collection Parameters (temp-tables *light*)](/Features/Collection-Parameters-\(temp%2Dtables-light\)) (SQL Server)
 * [RowNumber Support](/Features/RowNumber-Support)
 * [Nested (virtual) Transactions](/Features/Nested-\(virtual\)-Transactions)
 * [Table Hints](/Features/Table-Hints-\(SQL-Server\)) (SQL Server)
