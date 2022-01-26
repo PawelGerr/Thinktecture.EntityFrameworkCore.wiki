@@ -9,7 +9,7 @@ Allows bulk insert of values and complex objects into temp tables.
 * [Customization](#customization)
   * [Temp tables with a subset of properties](#temp-tables-with-a-subset-of-properties)
   * [Primary key creation](#primary-key-creation)
-  * [Typical SqlBulkCopy options (SQL Server)](#)
+  * [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-(sql-server))
   * [Reuse of the temp table within the same connection](#)
 * [Recommendations](#recommendations)
 * [Limitations](#limitations)
