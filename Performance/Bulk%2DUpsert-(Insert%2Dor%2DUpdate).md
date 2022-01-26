@@ -52,7 +52,7 @@ await ctx.BulkInsertOrUpdateAsync(new[] { newCustomer, customer },
 
 # Bulk Upsert Options
 
-Use the corresponding implementation of `IBulkInsertOrUpdateOptions` to configure the update of entities.
+Use the corresponding implementation of `IBulkInsertOrUpdateOptions` to configure the upsert of entities.
 
 * SQL Server: `SqlServerBulkInsertOrUpdateOptions`
 * SQLite: `SqliteBulkInsertOrUpdateOptions`
