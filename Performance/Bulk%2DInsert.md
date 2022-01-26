@@ -8,6 +8,7 @@ Allows bulk-insert of entities.
 * [Usage](#usage)
 * [Bulk Insert Options](#bulk-insert-options)
   * [Insert subset of properties only](#insert-subset-of-properties-only)
+  * [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-(sql-server))
 * [Limitations](#limitations)
 
 ## Enable bulk-insert support
