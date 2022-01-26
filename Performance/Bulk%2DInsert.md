@@ -6,6 +6,7 @@ Allows bulk-insert of entities.
 
 * [Enable bulk-insert support](#enable-bulk-insert-support)
 * [Usage](#usage)
+* [Bulk Insert Options](#bulk-insert-options)
 * [Limitations](#limitations)
 
 ## Enable bulk-insert support
