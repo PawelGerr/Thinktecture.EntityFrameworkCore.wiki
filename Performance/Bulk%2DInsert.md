@@ -10,7 +10,7 @@ Allows bulk-insert of entities.
 
 ## Enable bulk-insert support
 
-Enable bulk-insert support using extension method `AddBulkOperationSupport`.
+Enable bulk-insert support by using the extension method `AddBulkOperationSupport`.
 
 ``` csharp
 var services = new ServiceCollection() 
@@ -29,7 +29,7 @@ var services = new ServiceCollection()
 
 # Usage
 
-Use one of the method overloads `BulkInsertAsync` to bulk-insert entities.
+Use one of the method overloads of `BulkInsertAsync` to bulk-insert entities.
 
 Use the corresponding implementation of `IBulkInsertOptions` to configure the the insert of entities.
 
@@ -46,7 +46,7 @@ await ctx.BulkInsertAsync(customersToInsert);
 // alternative ways to specify the column(s):
 // * c => new { c.Id }
 // * c => c.Id
-// * new SqlBulkInsertOptions { PropertiesToInsert = EntityPropertiesProvider.From<Customer>(c => new { c.Id })}
+// * new SqlServerBulkInsertOptions { PropertiesToInsert = IEntityPropertiesProvider.Exclude<Customer>(c => new { c.Id })};
 await ctx.BulkInsertAsync(customersToInsert, c => new { c.Id });
 ```
 
