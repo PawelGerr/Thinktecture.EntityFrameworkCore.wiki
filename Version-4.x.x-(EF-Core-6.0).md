@@ -13,7 +13,6 @@
 These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/ef/core/) by a few features to make it easier to work with EF and for easier integration testing or to get more performance in some special cases.
 
 ## Performance
-* [Collection Parameters (temp-tables *light*)](/Features/Collection-Parameters-\(temp%2Dtables-light\))
 * [Temp-Tables](/Performance/Temp%2DTables)
 * [Bulk-Insert](/Performance/Bulk%2DInsert)
 * [Bulk-Update](/Performance/Bulk%2DUpdate)
@@ -22,6 +21,7 @@ These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/
 * [Truncate Tables](/Performance/Truncate-Tables)
 
 ## Features
+* [Collection Parameters (temp-tables *light*)](/Features/Collection-Parameters-\(temp%2Dtables-light\))
 * [RowNumber Support](/Features/RowNumber-Support)
 * [Nested (virtual) Transactions](/Features/Nested-\(virtual\)-Transactions)
 * [Table Hints](/Features/Table-Hints-\(SQL-Server\)) (SQL Server)
