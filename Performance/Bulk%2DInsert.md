@@ -46,19 +46,44 @@ await ctx.BulkInsertAsync(customersToInsert);
 await ctx.BulkInsertAsync(customersToInsert, c => new { c.Id });
 ```
 
-* Bulk Insert Options
+# Bulk Insert Options
 
 Use the corresponding implementation of `IBulkInsertOptions` to configure the insert of the entities.
 
 * SQL Server: `SqlServerBulkInsertOptions`
 * SQLite: `SqliteBulkInsertOptions`
 
+## Insert subset of properties only
+
+By default, all properties of an entity are going to be inserted. You can use the options to specify the columns to insert.
+
+```csharp
+var options = new SqlServerBulkInsertOptions
+{                 
+   PropertiesToInsert = IEntityPropertiesProvider.Include<Customer>(c => new { c.Id, c.FirstName, c.LastName }),
+   // use "IEntityPropertiesProvider.Exclude" to exclude properties
+};
+
+await ctx.BulkInsertAsync(customersToInsert, options);
+```
+
+## Typical SqlBulkCopy options (SQL Server)
+
+```csharp
+var options = new SqlServerBulkInsertOptions
+{
+  BatchSize = 5_000,
+  EnableStreaming = true,
+  BulkCopyTimeout = TimeSpan.FromSeconds(5),
+  SqlBulkCopyOptions = SqlBulkCopyOptions.Default
+};
+```
 
 # Limitations
 
 ## Default values
 
-Dependeding on the database you may hit some limitations when using default values. The limitations are applied to both the default values defined using `HasDefaultValueSql` and `HasDefaultValue`.
+Depending on the database you may hit some limitations when using default values. The limitations are applied to both the default values defined using `HasDefaultValueSql` and `HasDefaultValue`.
 
 ```csharp
 modelBuilder.Entity<Customer>(builder =>
@@ -90,7 +115,3 @@ With SQLite the default value constraint doesn't trigger when trying to send `nu
 ## Shadow Properties
 
 If an entity has [shadow properties](https://docs.microsoft.com/en-us/ef/core/modeling/shadow-properties) then the entity must be attached to the corresponding `DbContext` to be able to access the properties.
-
-## Owned Entity Types
-
-[Owned entity types](https://docs.microsoft.com/en-us/ef/core/modeling/owned-entities) are not supported.
