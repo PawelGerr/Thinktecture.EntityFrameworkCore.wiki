@@ -13,7 +13,7 @@
 These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/ef/core/) by a few features to make it easier to work with EF and for easier integration testing or to get more performance in some special cases.
 
 ## Performance
-* [Collection Parameters (temp-tables *light*)](/Performance/Collection-Parameters-\(temp%2Dtables-light\))
+* [Collection Parameters (temp-tables *light*)](/Features/Collection-Parameters-\(temp%2Dtables-light\))
 * [Temp-Tables](/Performance/Temp%2DTables)
 * [Bulk-Insert](/Performance/Bulk%2DInsert)
 * [Bulk-Update](/Performance/Bulk%2DUpdate)
