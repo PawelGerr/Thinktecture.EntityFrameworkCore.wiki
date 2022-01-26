@@ -35,15 +35,13 @@ var services = new ServiceCollection()
 
 ## Configure Temp Tables
 
-Entities, that are registered with the `DbContext` already don't need further configuration. Furthermore, entities
+Before using a temp table with EF Core, we have to *introduce* it to our `DbContext` using the extension method `ConfigureTempTable` with desired column type(s). The extension method returns an instance of `EntityTypeBuilder<TEntity>` for further configuration if necessary.
 
-Before using a (custom) temp table with EF Core, we have to *introduce* it to our `DbContext` using the extension method `ConfigureTempTable` with desired column type(s). The extension method returns an instance of `EntityTypeBuilder<TEntity>` for further configuration if necessary.
+> Remarks: For different column types we have to make multiple calls of `ConfigureTempTable`. For example one temp table with `Guid`, the other with `Guid?` (i.e. nullable `Guid`), the third with a `string`, etc. Btw, temp tables for primitive types like `int`, `Guid`, `bool`, `decimal`, `string`, etc. are registered automatically.
 
-> Remarks: For different column types we have to make multiple calls of `ConfigureTempTable`. For example one temp table with `Guid`, the other with `Guid?` (i.e. nullable `Guid`), the third with a `string`, etc.
+The temp-table entities are "keyless" by default, i.e. they have no primary key.
 
-The temp-table entities are "key-less" by default, i.e. they have no primary key.
-
-``` csharp
+```csharp
 public class DemoDbContext : DbContext
 {
    ...
@@ -52,9 +50,23 @@ public class DemoDbContext : DbContext
    {
       ...
 
-      modelBuilder.ConfigureTempTable<Guid>(isKeyless: true); // introduces a table with 1 column of type Guid
+      /* Registrations without further configuration */
+
+      modelBuilder.ConfigureTempTable<Guid>();                // introduces a table with 1 column of type Guid
       modelBuilder.ConfigureTempTable<Guid, Guid>();          // introduces a table with 2 columns
       modelBuilder.ConfigureTempTableEntity<MyTempTable>();   // custom type with N columns
+
+      /* Registrations with further configuration */
+
+      modelBuilder.ConfigureTempTable<decimal>(builder =>
+                                           {
+                                              builder.Property(e => e.Column1).HasPrecision(10, 5);
+                                           });
+      modelBuilder.ConfigureTempTableEntity<MyTempTable>(builder =>
+                                           {
+                                              builder.Property(e => e.MyDecimalProperty).HasPrecision(10, 5);
+                                              builder.Property(e => e.MyStringProperty).HasMaxLength(200);
+                                           });
    }
 }
 ```
@@ -62,9 +74,9 @@ public class DemoDbContext : DbContext
 
 # Usage
 
-Use of the extension methods overloads of `BulkInsertValuesIntoTempTableAsync`/`BulkInsertIntoTempTableAsync` to create a temp table and to insert data into it.
+Use one of the extension methods overloads of `BulkInsertValuesIntoTempTableAsync`/`BulkInsertIntoTempTableAsync` to create a temp table and to insert data into it.
 
-> Remarks: The `SqlConnection`/`SqliteConnection` is opened before creation of a temp table automatically. The connection must stay open the whole time because a temp table becomes not accessible after the connection is closed.
+> Remarks: The `SqlConnection`/`SqliteConnection` is opened before creation of a temp table automatically. The connection must stay open the whole time because a temp table becomes inaccessible after the connection is closed.
 
 ``` csharp
 // 1 column
