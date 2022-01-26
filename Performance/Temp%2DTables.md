@@ -178,7 +178,7 @@ var options = new SqlServerTempTableBulkInsertOptions
 };
 ```
 
-## Reuse of the temp table
+## Reuse of the temp table within the same connection
 
 ```csharp
 var options = new SqlServerTempTableBulkInsertOptions
@@ -191,12 +191,13 @@ var options = new SqlServerTempTableBulkInsertOptions
 # Recommendations
 
 * Use keyless entities for temp tables, otherwise EF enables change tracking. To prevent unexpected behavior, the temp table query (i.e. `IQueryable<T>`) will come with `AsNoTracking()`.
+* Use new classes specifically made for temp tables instead of (re)using the real entities.
 
 # Limitations
 
 ## Default values
 
-Dependeding on the database you may hit some limitations when using default values. The limitations are applied to both the default values defined using `HasDefaultValueSql` and `HasDefaultValue`.
+Dependeding on the database you may hit some limitations when using default values. The limitations are applied to both, the default values defined using `HasDefaultValueSql` and `HasDefaultValue`.
 
 ```csharp
 modelBuilder.Entity<Customer>(builder =>
