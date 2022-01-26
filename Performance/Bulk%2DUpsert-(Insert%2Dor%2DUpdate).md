@@ -118,7 +118,7 @@ var options = new SqlServerBulkInsertOrUpdateOptions
 
 ## Default values
 
-Dependeding on the database you may hit some limitations when using default values. The limitations are applied to both the default values defined using `HasDefaultValueSql` and `HasDefaultValue`.
+Depending on the database you may hit some limitations when using default values. The limitations are applied to both the default values defined using `HasDefaultValueSql` and `HasDefaultValue`.
 
 ```csharp
 modelBuilder.Entity<Customer>(builder =>
