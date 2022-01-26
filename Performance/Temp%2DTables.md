@@ -2,7 +2,7 @@ Required Nuget Package:
 [![Thinktecture.EntityFrameworkCore.SqlServer](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.SqlServer.svg?label=Thinktecture.EntityFrameworkCore.SqlServer&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.SqlServer/)
 [![Thinktecture.EntityFrameworkCore.Sqlite](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.Sqlite.svg?label=Thinktecture.EntityFrameworkCore.Sqlite&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.Sqlite/)
 
-Adds support for creation of temp tables and for insert of entities into temp tables.
+Allows bulk insert of values and complex objects into temp tables.
 
 * [Configuration](#configuration)
 * [Usage](#usage)
@@ -16,7 +16,7 @@ Adds support for creation of temp tables and for insert of entities into temp ta
 
 ## Enable temp table support
 
-Enable temp table support using extension method `AddBulkOperationSupport`.
+Enable temp table support using the extension method `AddBulkOperationSupport`.
 
 ``` csharp
 var services = new ServiceCollection() 
@@ -33,11 +33,11 @@ var services = new ServiceCollection()
                                //                          })
 ```
 
-## Configure Custom Temp Tables (optional)
+## Configure Temp Tables
 
-Entities, which are in the `DbContext` don't need further configuration.
+Entities, that are registered with the `DbContext` already don't need further configuration. Furthermore, entities
 
-Before using a (custom) temp table with EF Core we have to *introduce* it to our `DbContext` using the extension method `ConfigureTempTable` with desired column type(s). The extension method returns an instance of `EntityTypeBuilder<TEntity>` for further configuration if necessary.
+Before using a (custom) temp table with EF Core, we have to *introduce* it to our `DbContext` using the extension method `ConfigureTempTable` with desired column type(s). The extension method returns an instance of `EntityTypeBuilder<TEntity>` for further configuration if necessary.
 
 > Remarks: For different column types we have to make multiple calls of `ConfigureTempTable`. For example one temp table with `Guid`, the other with `Guid?` (i.e. nullable `Guid`), the third with a `string`, etc.
 
