@@ -6,7 +6,7 @@ Allows bulk insert of values and complex objects into temp tables.
 
 * [Configuration](#configuration)
 * [Usage](#usage)
-* [Customization](#customization)
+* [Bulk Insert Options](#bulk-insert-options)
   * [Temp tables with a subset of properties](#temp-tables-with-a-subset-of-properties)
   * [Primary key creation](#primary-key-creation)
   * [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-(sql-server))
@@ -109,7 +109,7 @@ The returned object `tempTable` is of type `ITempTableQuery<T>`. The `ITempTable
 > **Remarks**: Closing the connection by disposing the `ITempTableQuery<T>` is a good practice, especially if the lifetime of the `DbContext` is managed manually and not by DI.  
 But, if the temp table is being used during a request of an [ASP.NET Core](https://docs.microsoft.com/en-us/aspnet/core/) application then *forgetting* to dispose the temp table is not critical in most cases because the instances of `DbContexts` (and the `DbConntection` inside them) are very short-lived and will be disposed of automatically at the end of the request. After that, the disposed `DbConnection` is added back to internal connection pool and is being *reset* before reuse so the next request don't have access to the temp tables from the previous one.
 
-# Customization
+# Bulk Insert Options
 
 Use the corresponding implementation of `ITempTableBulkInsertOptions` to configure the creation of the temp tables and the insertion of values/entities into temp table.
 
