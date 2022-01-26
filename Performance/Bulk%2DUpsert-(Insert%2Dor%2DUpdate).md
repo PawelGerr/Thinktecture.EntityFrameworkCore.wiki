@@ -6,11 +6,16 @@ Allows bulk-upsert of entities.
 
 * [Enable bulk-upsert support](#enable-bulk-upsert-support)
 * [Usage](#usage)
+* [Bulk Upsert Options](#bulk-upsert-options)
+  * [Upsert subset of properties only](#upsert-subset-of-properties-only)
+  * [Insert-only](#insert-only)
+  * [MERGE table hints (SQL Server)](#merge-table-hints-(sql-server))
+  * [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-(sql-server))
 * [Limitations](#limitations)
 
 ## Enable bulk-upsert support
 
-Enable bulk-upsert support using extension method `AddBulkOperationSupport`.
+Enable bulk-upsert support by using the extension method `AddBulkOperationSupport`.
 
 ``` csharp
 var services = new ServiceCollection() 
@@ -31,11 +36,6 @@ var services = new ServiceCollection()
 
 Use one of the method overloads `BulkInsertOrUpdateAsync` to bulk-upsert entities.
 
-Use the corresponding implementation of `IBulkInsertOrUpdateOptions` to configure the update of entities.
-
-* SQL Server: `SqlServerBulkInsertOrUpdateOptions`
-* SQLite: `SqliteBulkInsertOrUpdateOptions`
-
 ``` csharp
 List<Customer> customersToUpsert = ...;
 
@@ -44,33 +44,74 @@ await ctx.BulkUpdateAsync(customersToUpsert);
 
 await ctx.BulkInsertOrUpdateAsync(customersToUpsert, propertiesToUpdate: c => new { c.Id });
 
-var options = new SqlServerBulkInsertOrUpdateOptions
-              {
-                  PropertiesToInsert = EntityPropertiesProvider.From<Customer>(c => new { c.Id, c.FirstName })
-                  PropertiesToUpdate = EntityPropertiesProvider.From<Customer>(c => new { c.FirstName })
-                  KeyProperties = EntityPropertiesProvider.From<Customer>(c => new { c.Id })
-              };
-await ctx.BulkInsertOrUpdateAsync(customersToUpsert, options);
-
 await ctx.BulkInsertOrUpdateAsync(new[] { newCustomer, customer },
                                   propertiesToInsert: c => new { c.Id, c.FirstName },
                                   propertiesToUpdate: c => c.FirstName,
                                   propertiesToMatchOn: c => c.Id);
 ```
 
-## Feature: Insert-only
+# Bulk Upsert Options
+
+Use the corresponding implementation of `IBulkInsertOrUpdateOptions` to configure the update of entities.
+
+* SQL Server: `SqlServerBulkInsertOrUpdateOptions`
+* SQLite: `SqliteBulkInsertOrUpdateOptions`
+
+## Upsert subset of properties only
+
+By default, all properties of an entity are going to be upserted. You can use the options to specify the columns to insert, to update and to match on.
+
+```csharp
+var options = new SqlServerBulkInsertOrUpdateOptions
+{
+  PropertiesToInsert = IEntityPropertiesProvider.Include<Customer>(c => new { c.Id, c.FirstName }),
+  PropertiesToUpdate = IEntityPropertiesProvider.Include<Customer>(c => new { c.FirstName }),
+  KeyProperties = IEntityPropertiesProvider.Include<Customer>(c => new { c.Id })
+  // use "IEntityPropertiesProvider.Exclude" to exclude properties
+};
+
+await ctx.BulkInsertOrUpdateAsync(customersToUpsert, options);
+```
+
+## Insert-only
 
 By providing 0 `PropertiesToUpdate ` the `UPDATE` part is skipped completely.
 
 ```csharp
 var options = new SqlServerBulkInsertOrUpdateOptions
-              {
-                  PropertiesToUpdate = EntityPropertiesProvider.Empty
-              };
-await ctx.BulkInsertOrUpdateAsync(customersToUpsert, options);
+{
+  PropertiesToUpdate = IEntityPropertiesProvider.Empty
+};
 
-await ctx.BulkInsertOrUpdateAsync(new[] { newCustomer, customer },
-                                  propertiesToUpdate: x => new { });
+await ctx.BulkInsertOrUpdateAsync(customersToUpsert, options);
+```
+
+## MERGE table hints (SQL Server)
+
+The bulk upsert is implemented via `MERGE` command. The table hints can be configured via `MergeTableHints`.
+
+```csharp
+var options = new SqlServerBulkInsertOrUpdateOptions
+{
+  MergeTableHints = { SqlServerTableHintLimited.HoldLock, SqlServerTableHintLimited.RowLock }
+};
+```
+
+## Typical SqlBulkCopy options (SQL Server)
+
+The bulk upsert is implemented via `MERGE` command. The entities are inserted into a temp table before `MERGE`. The creation of the temp table and the bulk insert of entities into temp table can be controlled via `TempTableOptions`.
+
+```csharp
+var options = new SqlServerBulkInsertOrUpdateOptions
+{
+  TempTableOptions =
+  {
+     BatchSize = 5_000,
+     EnableStreaming = true,
+     BulkCopyTimeout = TimeSpan.FromSeconds(5),
+     SqlBulkCopyOptions = SqlBulkCopyOptions.Default
+  }
+};
 ```
 
 # Limitations
