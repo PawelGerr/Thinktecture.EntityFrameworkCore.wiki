@@ -116,49 +116,42 @@ Use the corresponding implementation of `ITempTableBulkInsertOptions` to configu
 
 ## Temp tables with a subset of properties
 
-By default, the temp table is created for all properties of an entity.
-
-1) You can use the options to specify the columns to insert.
+By default, the temp table is created for all properties of an entity. You can use the options to specify the columns to insert.
 
 ```csharp
 var options = new SqlServerTempTableBulkInsertOptions
-              {                 
-                 PropertiesToInsert = IEntityPropertiesProvider
-                                        .Include<Customer>(c => new { c.Id, c.FirstName, c.LastName }),
+{                 
+   PropertiesToInsert = IEntityPropertiesProvider.Include<Customer>(c => new { c.Id, c.FirstName, c.LastName }),
+   // use "IEntityPropertiesProvider.Exclude" to exclude properties
 
-// use "IEntityPropertiesProvider.Exclude" to exclude properties
-                 // required so the temp table is created with selected properties only
-                 Advanced = { UsePropertiesToInsertForTempTableCreation = true }
-              };
+   // required so the temp table is created with selected properties only
+   Advanced = { UsePropertiesToInsertForTempTableCreation = true }
+};
+
 await using var tempTable = await ctx.BulkInsertIntoTempTableAsync(customersToInsert, options);
 
 // we may access included properties only
 var query = await tempTable.Query.Select(c => new { c.Id, c.FirstName, c.LastName });
 ```
 
-2) Use the method overload with a lambda expression to specify the columns to insert.
-
-```csharp
-await using var tempTable = await ctx.BulkInsertIntoTempTableAsync(customersToInsert, c => new { c.Id, c.FirstName });
-```
-
 ## Primary Key Creation
 
-By default, a primary key is created if the corresponding entity has a primary key defined. Use the corresponding implementation of `ITempTableBulkInsertOptions` to change this behavior.
+By default, a primary key is created if the corresponding entity has a primary key defined. Use the options to change this behavior.
 
 ``` csharp
 var options = new SqlServerTempTableBulkInsertOptions
-{ 
-    PrimaryKeyCreation = PrimaryKeyPropertiesProviders.EntityTypeConfiguration // default
+{
+   PrimaryKeyCreation = IPrimaryKeyPropertiesProvider.EntityTypeConfiguration // default
 };
-await ctx.BulkInsertAsync(customersToInsert, options);
+
+await ctx.BulkInsertIntoTempTableAsync(customersToInsert, options);
 ```
 
 Alternatives are:
-* `PrimaryKeyPropertiesProviders.None`: No primary key is created.
-* `PrimaryKeyPropertiesProviders.EntityTypeConfiguration`: The primary key is cretead according the entity configuration.
-* `PrimaryKeyPropertiesProviders.AdaptiveEntityTypeConfiguration`: Creates a primary key according to the configuration of the entity. Properties are skipped which are not part of the actual temp table.
-* `PrimaryKeyPropertiesProviders.AdaptiveForced`: Creates a primary key according to the configuration of the entity. If the entity is keyless then all its properties are used for creation of the primary key. Columns which are not part of the actual temp table are skipped.
+* `None`: No primary key is created.
+* `EntityTypeConfiguration`: The primary key is created according the entity configuration.
+* `AdaptiveEntityTypeConfiguration`: Creates a primary key according to the configuration of the entity. Properties are skipped which are not part of the actual temp table.
+* `AdaptiveForced`: Creates a primary key according to the configuration of the entity. If the entity is keyless then all its properties are used for creation of the primary key. Columns which are not part of the actual temp table are skipped.
 * A custom implementation of `IPrimaryKeyPropertiesProvider`.
 
 
@@ -169,7 +162,30 @@ var options = new SqlServerTempTableBulkInsertOptions
 { 
     MomentOfPrimaryKeyCreation = MomentOfSqlServerPrimaryKeyCreation.AfterBulkInsert // default
 };
-await ctx.BulkInsertAsync(customersToInsert, options);
+
+await ctx.BulkInsertIntoTempTableAsync(customersToInsert, options);
+```
+
+## Typical SqlBulkCopy options (SQL Server)
+
+```csharp
+var options = new SqlServerTempTableBulkInsertOptions
+{
+  BatchSize = 5_000,
+  EnableStreaming = true,
+  BulkCopyTimeout = TimeSpan.FromSeconds(5),
+  SqlBulkCopyOptions = SqlBulkCopyOptions.Default
+};
+```
+
+## Reuse of the temp table
+
+```csharp
+var options = new SqlServerTempTableBulkInsertOptions
+{
+  DropTableOnDispose = false,
+  TruncateTableIfExists = true
+};
 ```
 
 # Recommendations
