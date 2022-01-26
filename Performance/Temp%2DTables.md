@@ -78,57 +78,68 @@ Use one of the extension methods overloads of `BulkInsertValuesIntoTempTableAsyn
 
 > Remarks: The `SqlConnection`/`SqliteConnection` is opened before creation of a temp table automatically. The connection must stay open the whole time because a temp table becomes inaccessible after the connection is closed.
 
+Bulk insert of value and complex objects into temp tables with default settings:
+
 ``` csharp
 // 1 column
 List<Guid> ids = ...;
-await using ITempTableQuery<TempTable<Guid>> tempTableQuery = await ctx.BulkInsertValuesIntoTempTableAsync(ids);
+await using var tempTable = await ctx.BulkInsertValuesIntoTempTableAsync(ids);
 
-IQueryable<TempTable<Guid>> query = tempTableQuery.Query;
+IQueryable<Guid> query = tempTable.Query;
 
 
 // 2 columns
 List<(Guid customerId, Guid productId)> tuples = ...;
-await using ITempTableQuery<TempTable<Guid,Guid>> tempTableQuery = await ctx.BulkInsertValuesIntoTempTableAsync(tuples);
+await using var tempTable = await ctx.BulkInsertValuesIntoTempTableAsync(tuples);
 
-IQueryable<TempTable<Guid,Guid>> query = tempTableQuery.Query;
+IQueryable<TempTable<Guid, Guid>> query = tempTable.Query;
 
 
 // custom entity
 List<Customer> customersToInsert = ...;
-await using ITempTableQuery<Customer> tempTableQuery = await ctx.BulkInsertIntoTempTableAsync(customersToInsert);
+await using var tempTable = await ctx.BulkInsertIntoTempTableAsync(customersToInsert);
 
-IQueryable<TempTable<Guid>> query = tempTableQuery.Query;
+IQueryable<Customer> query = tempTable.Query;
 ```
 
-As can be seen in the example above the interface `ITempTableQuery<T>` is returned, instead of returning the `IQueryable<T>` directly. The only reason for *wrapping* the `IQueryable<T>` is so the caller is able to `Dispose` (i.e. `DROP`) the temp table and to close the previously opened connection.
+The returned object `tempTable` is of type `ITempTableQuery<T>`. The `ITempTableQuery<T>` is an `IAsyncDisposable/IDisposable` so the caller can `Dispose` (i.e. `DROP`) the temp table and close the previously opened connection.
 
-> Remarks: Closing the connection by disposing the `ITempTableQuery<T>` is a good practice especially if the lifetime of the `DbContext` is managed manually. On the other side, if the temp table is being used during a request of an [ASP.NET Core](https://docs.microsoft.com/en-us/aspnet/core/) application then *forgetting* to dispose the temp table is not critical in most cases because the instances of `DbContexts` (and the `DbConntection` inside them) are very short-lived and will be disposed of automatically at the end of the request. After that, the disposed `DbConnection` is added back to internal connection pool and is being *reset* before reuse so the next request don't have access to the temp tables from the previous one.
+> **Remarks**: Closing the connection by disposing the `ITempTableQuery<T>` is a good practice, especially if the lifetime of the `DbContext` is managed manually and not by DI.  
+But, if the temp table is being used during a request of an [ASP.NET Core](https://docs.microsoft.com/en-us/aspnet/core/) application then *forgetting* to dispose the temp table is not critical in most cases because the instances of `DbContexts` (and the `DbConntection` inside them) are very short-lived and will be disposed of automatically at the end of the request. After that, the disposed `DbConnection` is added back to internal connection pool and is being *reset* before reuse so the next request don't have access to the temp tables from the previous one.
 
 # Customization
 
-Use the corresponding implementation of `ITempTableBulkInsertOptions` to configure the creation of the temp tables and/or the insert of entities into temp table.
+Use the corresponding implementation of `ITempTableBulkInsertOptions` to configure the creation of the temp tables and the insertion of values/entities into temp table.
 
 * SQL Server: `SqlServerTempTableBulkInsertOptions`
 * SQLite: `SqliteTempTableBulkInsertOptions`
 
-## Skipping properties
+## Temp tables with a subset of properties
 
-By default, all properties of an entity are going to be inserted.
+By default, the temp table is created for all properties of an entity.
 
-1) Use the method overload with a lambda expression to specify the columns to insert.
-
-```csharp
-await using var tempTableQuery = await ctx.BulkInsertIntoTempTableAsync(customersToInsert, c => new { c.Id, c.FirstName });
-```
-
-2) Alternatively, you can use the `ITempTableBulkInsertOptions` directly.
+1) You can use the options to specify the columns to insert.
 
 ```csharp
 var options = new SqlServerTempTableBulkInsertOptions
-              {
-                 PropertiesToInsert = EntityPropertiesProvider.From<Customer>(c => new { c.Id, c.FirstName })
+              {                 
+                 PropertiesToInsert = IEntityPropertiesProvider
+                                        .Include<Customer>(c => new { c.Id, c.FirstName, c.LastName }),
+
+// use "IEntityPropertiesProvider.Exclude" to exclude properties
+                 // required so the temp table is created with selected properties only
+                 Advanced = { UsePropertiesToInsertForTempTableCreation = true }
               };
-await using var tempTableQuery = await ctx.BulkInsertIntoTempTableAsync(customersToInsert, options);
+await using var tempTable = await ctx.BulkInsertIntoTempTableAsync(customersToInsert, options);
+
+// we may access included properties only
+var query = await tempTable.Query.Select(c => new { c.Id, c.FirstName, c.LastName });
+```
+
+2) Use the method overload with a lambda expression to specify the columns to insert.
+
+```csharp
+await using var tempTable = await ctx.BulkInsertIntoTempTableAsync(customersToInsert, c => new { c.Id, c.FirstName });
 ```
 
 ## Primary Key Creation
@@ -205,3 +216,7 @@ If an entity has [shadow properties](https://docs.microsoft.com/en-us/ef/core/mo
 ## Owned Entity Types
 
 [Owned entity types](https://docs.microsoft.com/en-us/ef/core/modeling/owned-entities) are not supported.
+
+## SplitQuery
+
+The temp tables cannot be used in queries with `QuerySplittingBehavior.SplitQuery`.
