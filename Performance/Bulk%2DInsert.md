@@ -32,11 +32,6 @@ var services = new ServiceCollection()
 
 Use one of the method overloads of `BulkInsertAsync` to bulk-insert entities.
 
-Use the corresponding implementation of `IBulkInsertOptions` to configure the the insert of entities.
-
-* SQL Server: `SqlServerBulkInsertOptions`
-* SQLite: `SqliteBulkInsertOptions`
-
 ``` csharp
 List<Customer> customersToInsert = ...;
 
@@ -50,6 +45,14 @@ await ctx.BulkInsertAsync(customersToInsert);
 // * new SqlServerBulkInsertOptions { PropertiesToInsert = IEntityPropertiesProvider.Exclude<Customer>(c => new { c.Id })};
 await ctx.BulkInsertAsync(customersToInsert, c => new { c.Id });
 ```
+
+* Bulk Insert Options
+
+Use the corresponding implementation of `IBulkInsertOptions` to configure the insert of the entities.
+
+* SQL Server: `SqlServerBulkInsertOptions`
+* SQLite: `SqliteBulkInsertOptions`
+
 
 # Limitations
 
