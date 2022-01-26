@@ -7,7 +7,7 @@ Allows bulk insert of values and complex objects into temp tables.
 * [Configuration](#configuration)
 * [Usage](#usage)
 * [Customization](#customization)
-  * [Skipping properties](#skipping-properties)
+  * [Temp tables with a subset of properties](#temp-tables-with-a-subset-of-properties)
   * [Primary key creation](#primary-key-creation)
 * [Recommendations](#recommendations)
 * [Limitations](#limitations)
