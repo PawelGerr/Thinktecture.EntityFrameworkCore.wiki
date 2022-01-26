@@ -40,7 +40,7 @@ Use one of the method overloads `BulkInsertOrUpdateAsync` to bulk-upsert entitie
 List<Customer> customersToUpsert = ...;
 
 // update entities as a whole
-await ctx.BulkUpdateAsync(customersToUpsert);
+await ctx.BulkInsertOrUpdateAsync(customersToUpsert);
 
 await ctx.BulkInsertOrUpdateAsync(customersToUpsert, propertiesToUpdate: c => new { c.Id });
 
