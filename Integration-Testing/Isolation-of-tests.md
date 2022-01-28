@@ -4,7 +4,66 @@ Required Nuget Package:
 
 # Motivation
 
-The main reason this feature is implemented is because EF does not support nested transactions. Mixing a transaction created via `BeginTransaction` with an ambient transaction (`TransactionScope`) is not supported as well. That means, if the code under test is using a transaction then you can't wrap it into another transaction to isolate the tests. Besides using a transaction one may create a new database for each test but the duration of each test increases significantly. A faster way is to use the same database but to use different (randomly created) database schemas. That way, each tests is generating a new schema, runs the migrations, executes the test und reverts all migrations after that.
+The main reason for this feature is because EF does not support nested transactions. Mixing a transaction created via `BeginTransaction` with an ambient transaction (`TransactionScope`) is not supported as well. That means, if the code under test is using a transaction then you can't wrap it into another transaction to isolate the tests. Besides using a transaction, another option is to create a new database for each test but the duration of each test increases significantly. A faster way is to use the same database with different (randomly created) database schemas. That way, each tests is generating a new schema, runs the migrations, executes the test und reverts all migrations after that.
+
+There are 2 ways to get to isolated instances of `DbContext`.
+
+# DbContext Provider
+
+Minimal examples for SQL Server and SQLite.
+
+```csharp
+// SQL Server
+var dbContextProvider = new SqlServerTestDbContextProviderBuilder<DemoDbContext>("...", useSharedTables)
+       .Build();
+
+// SQLite
+var dbContextProvider = new SqliteTestDbContextProviderBuilder<DemoDbContext>()
+       .Build();
+```
+
+Examples with some custom configuration.
+
+```csharp
+// SQL Server
+var dbContextProvider = new SqlServerTestDbContextProviderBuilder<DemoDbContext>("...", useSharedTables)
+       .UseLogging(testOutputHelper)
+       .UseMigrationLogLevel(LogLevel.Warning)
+       .ConfigureOptions((builder, schema) => builder.AddNestedTransactionSupport()
+                                                     .AddSchemaRespectingComponents()
+                                                     .EnableSensitiveDataLogging())
+       .ConfigureSqlServerOptions((builder, schema) => builder.AddBulkOperationSupport()
+                                                              .AddRowNumberSupport()
+                                                              .AddCollectionParameterSupport())
+       .UseSharedTablesIsolationLevel(IsolationLevel.ReadCommitted)
+       .CollectExecutedCommands()
+       .Build();
+
+// SQLite
+var dbContextProvider = new SqliteTestDbContextProviderBuilder<DemoDbContext>()
+       .UseLogging(testOutputHelper)
+       .UseMigrationExecutionStrategy(IMigrationExecutionStrategy.EnsureCreated)
+       .UseMigrationLogLevel(LogLevel.Warning)
+       .ConfigureOptions(builder => builder.AddNestedTransactionSupport()
+                                           .AddSchemaRespectingComponents()
+                                           .EnableSensitiveDataLogging())
+       .ConfigureSqliteOptions(builder => builder.AddBulkOperationSupport()
+                                                 .AddRowNumberSupport())
+       .CollectExecutedCommands()
+       .Build();
+```
+
+The `dbContextProvider` provides access to 3 instances of the `DbContext` by default and implements the interface `IDbContextFactory<T>`. Furthermore the provider can collect executed SQL statement for further analysis, like checking for "N + 1 Queries Problem".
+
+```csharp
+   DemoDbContext ArrangeDbContext { get; }
+   DemoDbContext ActDbContext { get; }
+   DemoDbContext AssertDbContext { get; }
+
+   DemoDbContext CreateDbContext(bool useMasterConnection);
+
+   IReadOnlyCollection<string>? ExecutedCommands { get; } // must be activated with "CollectExecutedCommands"
+```
 
 # Usage
 
