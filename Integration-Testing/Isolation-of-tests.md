@@ -158,7 +158,7 @@ The `DbContext` provider builder allows to specify the `migrationExecutionStrate
 # Recommendations
 
 * Redirect EF logs to the test runner output using the method `.UseLogging(...)` on the builder.
-* **SQL Server only**: If `useSharedTables` is `true` then use different schemas for each (git)branch when running tests on CI like Azure DevOps or GitHub.  (see method [IntegrationTestsBase.DetermineSchema()](https://dev.azure.com/pawelgerr/_git/Thinktecture.EntityFrameworkCore?path=%2Ftests%2FThinktecture.EntityFrameworkCore.SqlServer.Tests%2FIntegrationTestsBase.cs&version=GBmaster) to get an example)
+* **SQL Server only**: If `useSharedTables` is `true` then use different schemas for each (git)branch when running tests on CI like Azure DevOps or GitHub.  (see method [ConfigureTestDbContextProvider](https://dev.azure.com/pawelgerr/_git/Thinktecture.EntityFrameworkCore?path=%2Ftests%2FThinktecture.EntityFrameworkCore.SqlServer.Tests%2FIntegrationTestsBase.cs&version=GBmaster) to get an example)
 
 ## Samples
 All integration tests for `Thinktecture.EntityFrameworkCore.SqlServer` are using the class `SqlServerDbContextIntegrationTests<TDbContext>`. 
