@@ -8,7 +8,12 @@ The main reason for this feature is because EF does not support nested transacti
 
 There are 2 ways to get to isolated instances of `DbContext`.
 
-# DbContext Provider
+> **SQL Server only**: Set `useSharedTables` to `true` to have the tests be executed in a transaction. If the code under test is using its own transaction then (1) set `useSharedTables` to `false` so the test is executed using randomly generated database schema (requires [changing of the default schema at runtime](/Features/Changing-default-schema-at-runtime)) or (2) activate [nested transaction](/Features/Nested-\(virtual\)-Transactions).
+
+>**SQLite only**: Each test gets its own instance of the in-memory SQLite instance.
+
+
+# Using DbContext Provider directly
 
 Minimal examples for SQL Server and SQLite.
 
@@ -65,15 +70,9 @@ The `dbContextProvider` provides access to 3 instances of the `DbContext` by def
    IReadOnlyCollection<string>? ExecutedCommands { get; } // must be activated with "CollectExecutedCommands"
 ```
 
-# Usage
+# Using a base class
 
 Derive from `SqlServerDbContextIntegrationTests<TDbContext>` when using SQL Server or from `SqliteDbContextIntegrationTests<TDbContext>` for SQLite and replace the generic parameter `TDbContext` with the type of your `DbContext`. 
-
-**SQL Server only**: Set the constructor argument `useSharedTables` to `true` to have the tests be executed in a transaction. If the code under test is using its own transaction then `useSharedTables` should be `false` so the test is executed using randomly generated database schema.
-
-> If `useSharedTables` is set to `false` then the `DbContext` and the migrations must be able to handle *[changing of the default schema at runtime](/Features/Changing-default-schema-at-runtime)*.
-
-**SQLite only**: Each test gets its own instance of the in-memory SQLite instance.
 
 The base class `SqlServerDbContextIntegrationTests<TDbContext>`/`SqliteDbContextIntegrationTests<TDbContext>` provides 3 instances of the `DbContext`: `ArrangeDbContext` for setup up the database, `ActDbContext` for actual test and `AssertDbContext` for making assertions. All instances are created equally, they are using the same `DbConnection` and `DbTransaction`and are created *lazily* on the first access of the corresponding property. 
 
