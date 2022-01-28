@@ -7,5 +7,7 @@ Use the extension method `AddEvaluatableExpressionFilterPlugin<T>` to add a cust
 ``` csharp
 services
    .AddDbContext<DemoDbContext>(builder => builder
+                                           //.UseSqlite("...")
+                                           .UseSqlServer("...")
                                            .AddEvaluatableExpressionFilterPlugin<MyPlugin>()
 ```
