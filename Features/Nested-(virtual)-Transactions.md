@@ -11,6 +11,8 @@ If `BeginTransaction` is called with an `IsolationLevel` to create a *child tran
 ``` csharp
 services
    .AddDbContext<DemoDbContext>(builder => builder
+                                           //.UseSqlite("...")
+                                           .UseSqlServer("...")
                                            .AddNestedTransactionSupport()
 ```
 
