@@ -36,8 +36,9 @@ These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/
 * [Migrations: (non-)clustered PK](/Convenience/Migrations:-\(Non%2D\)Clustered-PK-\(SQL-Server\)) (SQL Server)
 
 ## Integration Testing
-* [Base class for isolation of tests](/Integration-Testing/Isolation-of-tests) (SQL Server, SQLite)
+* [Isolation of tests](/Integration-Testing/Isolation-of-tests)
 
 ## Extensibility
+* [Removing Conventions](/Extensibility/Removing-Conventions)
 * [Adding custom IRelationalTypeMappingSourcePlugin](/Extensibility/Adding-custom-IRelationalTypeMappingSourcePlugin)
 * [Adding custom IEvaluatableExpressionFilter](/Extensibility/Adding-custom-IEvaluatableExpressionFilter)
