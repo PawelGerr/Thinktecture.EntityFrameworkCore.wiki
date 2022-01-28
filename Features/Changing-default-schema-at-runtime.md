@@ -31,6 +31,8 @@ ServiceCollection services = ...;
 
 services
    .AddDbContext<DemoDbContext>(builder => builder
+                                              //.UseSqlite("...")
+                                              .UseSqlServer("...")
                                               ...
                                               .AddSchemaRespectingComponents());
 ```
