@@ -155,9 +155,10 @@ The `DbContext` provider builder allows to specify the `migrationExecutionStrate
 * `IMigrationExecutionStrategy.NoMigration`: No database migration.
 * Alternatively, you can write your own migration strategy by implenting the interface `IMigrationExecutionStrategy`
 
-Recommendations:
-* Redirect EF logs to the test runner output. (see [IntegrationTestsBase.cs](https://dev.azure.com/pawelgerr/_git/Thinktecture.EntityFrameworkCore?path=%2Ftests%2FThinktecture.EntityFrameworkCore.SqlServer.Tests%2FIntegrationTestsBase.cs&version=GBmaster) to get an example)
-* **SQL Server only**: If `useSharedTables=true` then use different schemas for each (git)branch when running tests on CI like Azure DevOps or TeamCity.  (see method [IntegrationTestsBase.DetermineSchema()](https://dev.azure.com/pawelgerr/_git/Thinktecture.EntityFrameworkCore?path=%2Ftests%2FThinktecture.EntityFrameworkCore.SqlServer.Tests%2FIntegrationTestsBase.cs&version=GBmaster) to get an example)
+# Recommendations
+
+* Redirect EF logs to the test runner output using the method `.UseLogging(...)` on the builder.
+* **SQL Server only**: If `useSharedTables` is `true` then use different schemas for each (git)branch when running tests on CI like Azure DevOps or GitHub.  (see method [IntegrationTestsBase.DetermineSchema()](https://dev.azure.com/pawelgerr/_git/Thinktecture.EntityFrameworkCore?path=%2Ftests%2FThinktecture.EntityFrameworkCore.SqlServer.Tests%2FIntegrationTestsBase.cs&version=GBmaster) to get an example)
 
 ## Samples
 All integration tests for `Thinktecture.EntityFrameworkCore.SqlServer` are using the class `SqlServerDbContextIntegrationTests<TDbContext>`. 
