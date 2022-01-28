@@ -65,7 +65,7 @@ The `dbContextProvider` provides 3 instances of the `DbContext`: `ArrangeDbConte
    DemoDbContext ActDbContext { get; }
    DemoDbContext AssertDbContext { get; }
 
-   DemoDbContext CreateDbContext(bool useMasterConnection);
+   DemoDbContext CreateDbContext();
 
    IReadOnlyCollection<string>? ExecutedCommands { get; } // must be activated with "CollectExecutedCommands"
 ```
