@@ -80,3 +80,69 @@ DbContext.OrderItems.Select(o => new
                                                            EF.Functions.OrderBy(o.Count))
                       })
 ```
+
+# Examples
+
+## Fetch correct translation according to specific priority
+
+This example is provided by the community. For more info see [github issue 34](https://github.com/PawelGerr/Thinktecture.EntityFrameworkCore/issues/34).
+
+Use case: Given is an entity `Product`. A product can have multiple translations. We need to fetch products with correct translations according to following rules:
+* First, try to get the translation in the user's language
+* If there is none, then try to get the application default language
+* otherwise, get any available translation
+
+There are multiple ways to write the query.
+
+**Approach 1**: with inlined ternary
+
+```csharp
+var userLanguage = 2; //Portuguese
+var applicationLanguage = 1; //English
+
+var productList = await ctx.ProductTranslations
+                            .Where(pt=> pt.Field == ProductTranslation.FieldEnum.Name)
+                            .Select(pt=> new
+                            {
+                               pt.ProductId,
+                               pt.Product,
+                               Name = pt.Text,
+                               LangOrder = EF.Functions.RowNumber(
+                                   pt.ProductId,
+                                   EF.Functions.OrderBy(
+                                       pt.LanguageId == userLanguage ? 0 //user's language has priority 0
+                                       : pt.LanguageId == applicationLanguage ? 1 //application language has priority 1
+                                       : 2 )) //Any other language has priority 2
+                            })
+                            .AsSubQuery()
+                            .Where(i => i.LangOrder == 1)
+                            .OrderBy(l => l.Name)
+                            .ToListAsync();
+```
+
+**Approach 2**: definition of the ternary in a separate `Select`
+
+```csharp
+var productList = await ctx.ProductTranslations
+                            .Where(pt=> pt.Field == ProductTranslation.FieldEnum.Name)
+                            .Select(pt=> new
+                            {
+                                Translation = pt,
+                                Priority =  pt.LanguageId == userLanguage ? 0 //user's language has priority 0
+                                            : pt.LanguageId == applicationLanguage ? 1 //application language has priority 1
+                                            : 2 //Any other language has priority 2
+                            })
+                            .Select(i=> new
+                            {
+                                i.Translation.ProductId,
+                                i.Translation.Product,
+                                Name = i.Translation.Text,
+                                LangOrder = EF.Functions.RowNumber(
+                                    i.Translation.ProductId, // partition by ProductId
+                                    EF.Functions.OrderBy(i.Priority)) // order the partition by Priority
+                            })
+                            .AsSubQuery()
+                            .Where(i => i.LangOrder == 1)
+                            .OrderBy(l => l.Name)
+                            .ToListAsync();
+```
