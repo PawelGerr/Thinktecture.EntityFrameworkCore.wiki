@@ -33,6 +33,9 @@ var dbContextProviderFactory = new SqliteTestDbContextProviderBuilder<DemoDbCont
 var dbContextProvider = dbContextProviderFactory.Create();
 ```
 
+* SQLite: Use `BuildFactory` to create a factory inside an *assembly fixture* (or similar) to reduce the setup of the database for each test 
+  * example: [DbContextProviderFactoryFixture](https://dev.azure.com/pawelgerr/_git/Thinktecture.EntityFrameworkCore?path=/tests/Thinktecture.EntityFrameworkCore.Sqlite.Tests/DbContextProviderFactoryFixture.cs) and [IntegrationTestsBase](https://dev.azure.com/pawelgerr/_git/Thinktecture.EntityFrameworkCore?path=/tests/Thinktecture.EntityFrameworkCore.Sqlite.Tests/IntegrationTestsBase.cs) (requires nuget package [Xunit.Extensions.AssemblyFixture](https://www.nuget.org/packages/Xunit.Extensions.AssemblyFixture))
+
 Examples with some custom configuration.
 
 ```csharp
