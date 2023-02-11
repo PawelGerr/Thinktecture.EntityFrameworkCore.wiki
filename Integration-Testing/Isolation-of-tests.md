@@ -8,7 +8,7 @@ The main reason for this feature is because EF does not support nested transacti
 
 There are 2 ways to get to isolated instances of `DbContext`.
 
-> **SQL Server only**: Set `useSharedTables` to `true` to have the tests be executed in a transaction. If the code under test is using its own transaction then (1) set `useSharedTables` to `false` so the test is executed using randomly generated database schema (requires [changing of the default schema at runtime](/Features/Changing-default-schema-at-runtime)) or (2) activate [nested transaction](/Features/Nested-\(virtual\)-Transactions).
+> **SQL Server only**: Use one of the predefined implementation of `ITestIsolationOptions`. Use `ITestIsolationOptions.SharedTablesAmbientTransaction` to have the tests be executed in a transaction. If the code under test is using its own transaction then (1) Use `ITestIsolationOptions.RollbackMigrationsAndCleanup` or `ITestIsolationOptions.CleanupOnly` so the test is executed using randomly generated database schema (requires [changing of the default schema at runtime](/Features/Changing-default-schema-at-runtime)) or (2) activate [nested transaction](/Features/Nested-\(virtual\)-Transactions).
 
 >**SQLite only**: Each test gets its own instance of the in-memory SQLite instance.
 
@@ -19,19 +19,25 @@ Minimal examples for SQL Server and SQLite.
 
 ```csharp
 // SQL Server
-var dbContextProvider = new SqlServerTestDbContextProviderBuilder<DemoDbContext>("...", useSharedTables)
+var dbContextProvider = new SqlServerTestDbContextProviderBuilder<DemoDbContext>("...", ITestIsolationOptions.SharedTablesAmbientTransaction)
        .Build();
 
 // SQLite
 var dbContextProvider = new SqliteTestDbContextProviderBuilder<DemoDbContext>()
        .Build();
+
+// SQLite
+var dbContextProviderFactory = new SqliteTestDbContextProviderBuilder<DemoDbContext>()
+       .BuildFactory();
+
+var dbContextProvider = dbContextProviderFactory.Create();
 ```
 
 Examples with some custom configuration.
 
 ```csharp
 // SQL Server
-var dbContextProvider = new SqlServerTestDbContextProviderBuilder<DemoDbContext>("...", useSharedTables)
+var dbContextProvider = new SqlServerTestDbContextProviderBuilder<DemoDbContext>("...", ITestIsolationOptions.SharedTablesAmbientTransaction)
        .UseLogging(testOutputHelper)
        .UseMigrationLogLevel(LogLevel.Warning)
        .ConfigureOptions((builder, schema) => builder.AddNestedTransactionSupport()
@@ -109,7 +115,7 @@ public class MyIntegrationTests
 
 {
    public MyIntegrationTests()
-      : base("conn-string", useSharedTables: true) // <- SQL Server
+      : base("conn-string", ITestIsolationOptions.SharedTablesAmbientTransaction) // <- SQL Server
     //: base() // <- SQLite
    {
    }
@@ -158,7 +164,7 @@ The `DbContext` provider builder allows to specify the `migrationExecutionStrate
 # Recommendations
 
 * Redirect EF logs to the test runner output using the method `.UseLogging(...)` on the builder.
-* **SQL Server only**: If `useSharedTables` is `true` then use different schemas for each (git)branch when running tests on CI like Azure DevOps or GitHub.  (see method [ConfigureTestDbContextProvider](https://dev.azure.com/pawelgerr/_git/Thinktecture.EntityFrameworkCore?path=%2Ftests%2FThinktecture.EntityFrameworkCore.SqlServer.Tests%2FIntegrationTestsBase.cs&version=GBmaster) to get an example)
+* **SQL Server only**: When the tests are isolated by using randomly generated schemas then use a different schema for each (git)branch when running tests on CI like Azure DevOps or GitHub.  (see method [ConfigureTestDbContextProvider](https://dev.azure.com/pawelgerr/_git/Thinktecture.EntityFrameworkCore?path=%2Ftests%2FThinktecture.EntityFrameworkCore.SqlServer.Tests%2FIntegrationTestsBase.cs&version=GBmaster) to get an example)
 
 ## Samples
 All integration tests for `Thinktecture.EntityFrameworkCore.SqlServer` are using the class `SqlServerDbContextIntegrationTests<TDbContext>`. 
