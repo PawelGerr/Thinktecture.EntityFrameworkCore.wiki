@@ -1,6 +1,3 @@
-Required Nuget Package:
-[![Thinktecture.EntityFrameworkCore.Relational](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.Relational.svg?label=Thinktecture.EntityFrameworkCore.Relational&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.Relational/)  
-
 Changes the default schema of the `DbContext` and its `Migrations` at runtime.
 
 # Usage
