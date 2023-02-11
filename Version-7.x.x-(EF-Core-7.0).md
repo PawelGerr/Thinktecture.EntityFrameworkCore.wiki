@@ -35,6 +35,5 @@ These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/
 * [Isolation of tests](/Integration-Testing/Isolation-of-tests)
 
 ## Extensibility
-* [Removing Conventions](/Extensibility/Removing-Conventions)
 * [Adding custom IRelationalTypeMappingSourcePlugin](/Extensibility/Adding-custom-IRelationalTypeMappingSourcePlugin)
 * [Adding custom IEvaluatableExpressionFilter](/Extensibility/Adding-custom-IEvaluatableExpressionFilter)
