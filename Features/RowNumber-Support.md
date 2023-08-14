@@ -146,3 +146,21 @@ var productList = await ctx.ProductTranslations
                             .OrderBy(l => l.Name)
                             .ToListAsync();
 ```
+
+Generated SQL:
+
+```sql
+SELECT [t].[ProductId], [t].[Id], [t].[Name], [t].[LangOrder]
+FROM (
+    SELECT [p].[ProductId], [p0].[Id], [p].[Text] AS [Name], ROW_NUMBER() OVER(PARTITION BY [p].[ProductId] ORDER BY CASE
+        WHEN [p].[LanguageId] = @__userLanguage_2 THEN 0
+        WHEN [p].[LanguageId] = @__applicationLanguage_3 THEN 1
+        ELSE 2
+    END) AS [LangOrder]
+    FROM [demo].[ProductTranslations] AS [p]
+    INNER JOIN [demo].[Products] AS [p0] ON [p].[ProductId] = [p0].[Id]
+    WHERE [p].[Field] = N'Name'
+) AS [t]
+WHERE [t].[LangOrder] = 1
+ORDER BY [t].[Name]
+```
