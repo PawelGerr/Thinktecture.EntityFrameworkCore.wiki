@@ -12,10 +12,10 @@ Enables the usage of function `ROW_NUMBER` in Entity Framework Core queries.
 var services = new ServiceCollection() 
                        .AddDbContext<DemoDbContext>(builder => builder
                                .UseSqlServer("conn-string", 
-                                             options => options.AddRowNumberSupport());
+                                             options => options.AddWindowFunctionsSupport());
 ```
 
-## 2. Use Extension method `RowNumber`
+## 2. Use Extension methods `RowNumber`, `Sum`, `Average`, `Min`, `Max`
 
 ### 2.1 RowNumber with `ORDER BY` only
 
@@ -81,9 +81,32 @@ DbContext.OrderItems.Select(o => new
                       })
 ```
 
+
+### 2.2 Functions `Sum`, `Average`, `Min` and `Max` with and without `ORDER BY`
+
+The first parameter is a column or mathematical expression to aggregate. Afterwards we specify the columns to `PARTITION BY`.
+As the last (optional) parameter we can define an `ORDER BY` clause.
+
+```csharp
+OrderItems.OrderItems.Select(e => new
+                     {
+                        // SUM([o].[Count] * 2) OVER (PARTITION BY [o].[Name]) AS [Sum]
+                        Sum = EF.Functions.Sum(e.Count * 2,
+                                               e.Name)
+                     })
+
+OrderItems.OrderItems.Select(e => new
+                     {
+                        // SUM([o].[Count] * 2) OVER (PARTITION BY [o].[Name] ORDER BY [o].[Id])
+                        Sum = EF.Functions.Sum(e.Count * 2,
+                                               e.Name,
+                                               EF.Functions.OrderBy(e.Id))
+                     })
+```
+
 # Examples
 
-## Fetch correct translation according to specific priority
+## [RowNumber] Fetch correct translation according to specific priority
 
 This example is provided by the community. For more info see [github issue 34](https://github.com/PawelGerr/Thinktecture.EntityFrameworkCore/issues/34).
 
