@@ -82,7 +82,7 @@ DbContext.OrderItems.Select(o => new
 ```
 
 
-### 2.2 Functions `Sum`, `Average`, `Min` and `Max` with and without `ORDER BY`
+### 2.2 [SQL Server] Functions `Sum`, `Average`, `Min` and `Max` with and without `ORDER BY`
 
 The first parameter is a column or mathematical expression to aggregate. Afterwards we specify the columns to `PARTITION BY`.
 As the last (optional) parameter we can define an `ORDER BY` clause.
