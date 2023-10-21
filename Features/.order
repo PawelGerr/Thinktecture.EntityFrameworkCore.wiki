@@ -1,5 +1,5 @@
 Collection-Parameters-(temp%2Dtables-light)
-RowNumber-Support
+Window-Functions-Support-(RowNumber,-Sum,-Average,-Min,-Max)
 Nested-(virtual)-Transactions
 Table-Hints-(SQL-Server)
 Queries-accross-multiple-databases
