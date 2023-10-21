@@ -17,7 +17,7 @@ These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/
 
 ## Features
 * [Collection Parameters (temp-tables *light*)](/Features/Collection-Parameters-\(temp%2Dtables-light\)) (SQL Server)
-* [RowNumber Support](/Features/RowNumber-Support)
+* [RowNumber Support](/Features/Window-Functions-Support-\(RowNumber,-Sum,-Average,-Min,-Max\))
 * [Nested (virtual) Transactions](/Features/Nested-\(virtual\)-Transactions)
 * [Table Hints](/Features/Table-Hints-\(SQL-Server\)) (SQL Server)
 * [Queries accross multiple databases](/Features/Queries-accross-multiple-databases) (SQL Server)
