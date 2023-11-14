@@ -1,7 +1,3 @@
-Required Nuget Package: 
-[![Thinktecture.EntityFrameworkCore.SqlServer](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.SqlServer.svg?label=Thinktecture.EntityFrameworkCore.SqlServer&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.SqlServer/)
-[![Thinktecture.EntityFrameworkCore.Sqlite](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.Sqlite.svg?label=Thinktecture.EntityFrameworkCore.Sqlite&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.Sqlite/)
-
 # Motivation
 Enables the usage of function `ROW_NUMBER` (SQLite and SQL Server) in Entity Framework Core queries.
 The functions `SUM`, `AVG`, `MIN` and `MAX` are available in MS SQL Server only.

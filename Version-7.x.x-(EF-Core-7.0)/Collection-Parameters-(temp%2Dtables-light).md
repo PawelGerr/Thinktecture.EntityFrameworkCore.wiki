@@ -1,6 +1,3 @@
-Required Nuget Package: 
-[![Thinktecture.EntityFrameworkCore.SqlServer](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.SqlServer.svg?label=Thinktecture.EntityFrameworkCore.SqlServer&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.SqlServer/)
-
 **Requires SQL Server with JSON support (SQL Server 2016 or later, Azure SQL Database)**
 
 Converts a collection of values or complex objects to an `IQueryable<T>`.
