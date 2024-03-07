@@ -20,7 +20,7 @@ Allows bulk insert of values and complex objects into temp tables.
 
 Enable temp table support using the extension method `AddBulkOperationSupport`.
 
-> If you are using Lazy Loading then disable the registration of temp tables for some primites types `sqlOptions.AddBulkOperationSupport(configureTempTablesForPrimitiveTypes: false)`.
+> If you are using Lazy Loading then disable the registration of temp tables for primites types `sqlOptions.AddBulkOperationSupport(configureTempTablesForPrimitiveTypes: false)`.
 
 ``` csharp
 var services = new ServiceCollection() 
