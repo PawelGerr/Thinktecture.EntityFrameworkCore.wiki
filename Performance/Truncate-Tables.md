@@ -8,6 +8,8 @@ Adds support for `TRUNCATE TABLE`.
 
 Add support for truncating tables.
 
+> If you are using Lazy Loading then disable the registration of temp tables for primites types `sqlOptions.AddBulkOperationSupport(configureTempTablesForPrimitiveTypes: false)`.
+
 ``` csharp
 var services = new ServiceCollection() 
                        .AddDbContext<DemoDbContext>(builder => builder
