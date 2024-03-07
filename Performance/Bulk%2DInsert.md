@@ -15,6 +15,8 @@ Allows bulk-insert of entities.
 
 Enable bulk-insert support by using the extension method `AddBulkOperationSupport`.
 
+> If you are using Lazy Loading then disable the registration of temp tables for primites types `sqlOptions.AddBulkOperationSupport(configureTempTablesForPrimitiveTypes: false)`.
+
 ``` csharp
 var services = new ServiceCollection() 
                        .AddDbContext<DemoDbContext>(builder => builder
