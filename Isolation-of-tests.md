@@ -1,3 +1,5 @@
+# [DEPRECATED]
+
 Required Nuget Package:
 [![Thinktecture.EntityFrameworkCore.SqlServer.Testing](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.SqlServer.Testing.svg?label=Thinktecture.EntityFrameworkCore.SqlServer.Testing&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.SqlServer.Testing/)
 [![Thinktecture.EntityFrameworkCore.Sqlite.Testing](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.Sqlite.Testing.svg?label=Thinktecture.EntityFrameworkCore.Sqlite.Testing&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.Sqlite.Testing/)
@@ -8,7 +10,7 @@ The main reason for this feature is because EF does not support nested transacti
 
 There are 2 ways to get to isolated instances of `DbContext`.
 
-> **SQL Server only**: Use one of the predefined implementation of `ITestIsolationOptions`. Use `ITestIsolationOptions.SharedTablesAmbientTransaction` to have the tests be executed in a transaction. If the code under test is using its own transaction then (1) Use `ITestIsolationOptions.RollbackMigrationsAndCleanup` or `ITestIsolationOptions.CleanupOnly` so the test is executed using randomly generated database schema (requires [changing of the default schema at runtime](/Features/Changing-default-schema-at-runtime)) or (2) activate [nested transaction](/Features/Nested-\(virtual\)-Transactions).
+> **SQL Server only**: Use one of the predefined implementation of `ITestIsolationOptions`. Use `ITestIsolationOptions.SharedTablesAmbientTransaction` to have the tests be executed in a transaction. If the code under test is using its own transaction then (1) Use `ITestIsolationOptions.RollbackMigrationsAndCleanup` or `ITestIsolationOptions.CleanupOnly` so the test is executed using randomly generated database schema (requires [changing of the default schema at runtime](Changing-default-schema-at-runtime)) or (2) activate [nested transaction](Nested-(virtual)-Transactions).
 
 >**SQLite only**: Each test gets its own instance of the in-memory SQLite instance.
 
@@ -33,8 +35,8 @@ var dbContextProviderFactory = new SqliteTestDbContextProviderBuilder<DemoDbCont
 var dbContextProvider = dbContextProviderFactory.Create();
 ```
 
-* SQLite: Use `BuildFactory` to create a factory inside an *assembly fixture* (or similar) to reduce the setup of the database for each test 
-  * example: [DbContextProviderFactoryFixture](https://dev.azure.com/pawelgerr/_git/Thinktecture.EntityFrameworkCore?path=/tests/Thinktecture.EntityFrameworkCore.Sqlite.Tests/DbContextProviderFactoryFixture.cs) and [IntegrationTestsBase](https://dev.azure.com/pawelgerr/_git/Thinktecture.EntityFrameworkCore?path=/tests/Thinktecture.EntityFrameworkCore.Sqlite.Tests/IntegrationTestsBase.cs) (requires nuget package [Xunit.Extensions.AssemblyFixture](https://www.nuget.org/packages/Xunit.Extensions.AssemblyFixture))
+* SQLite: Use `BuildFactory` to create a factory inside an *assembly fixture* (or similar) to reduce the setup of the database for each test
+  * example: [DbContextProviderFactoryFixture](https://github.com/PawelGerr/Thinktecture.EntityFrameworkCore/blob/master/tests/Thinktecture.EntityFrameworkCore.Sqlite.Tests/DbContextProviderFactoryFixture.cs) and [IntegrationTestsBase](https://github.com/PawelGerr/Thinktecture.EntityFrameworkCore/blob/master/tests/Thinktecture.EntityFrameworkCore.Sqlite.Tests/IntegrationTestsBase.cs) (requires nuget package [Xunit.Extensions.AssemblyFixture](https://www.nuget.org/packages/Xunit.Extensions.AssemblyFixture))
 
 Examples with some custom configuration.
 
@@ -47,7 +49,7 @@ var dbContextProvider = new SqlServerTestDbContextProviderBuilder<DemoDbContext>
                                                      .AddSchemaRespectingComponents()
                                                      .EnableSensitiveDataLogging())
        .ConfigureSqlServerOptions((builder, schema) => builder.AddBulkOperationSupport()
-                                                              .AddRowNumberSupport()
+                                                              .AddWindowFunctionsSupport()
                                                               .AddCollectionParameterSupport())
        .UseSharedTablesIsolationLevel(IsolationLevel.ReadCommitted)
        .CollectExecutedCommands()
@@ -62,7 +64,7 @@ var dbContextProvider = new SqliteTestDbContextProviderBuilder<DemoDbContext>()
                                            .AddSchemaRespectingComponents()
                                            .EnableSensitiveDataLogging())
        .ConfigureSqliteOptions(builder => builder.AddBulkOperationSupport()
-                                                 .AddRowNumberSupport())
+                                                 .AddWindowFunctionsSupport())
        .CollectExecutedCommands()
        .Build();
 ```
@@ -109,10 +111,10 @@ Use `ArrangeDbContext`, `ActDbContext` and/or `AssertDbContext` in your tests.
 
 # Using a base class
 
-Derive from `SqlServerDbContextIntegrationTests<TDbContext>` when using SQL Server or from `SqliteDbContextIntegrationTests<TDbContext>` for SQLite and replace the generic parameter `TDbContext` with the type of your `DbContext`. The corresponding base class provides 3 instances of the `DbContext`: `ArrangeDbContext` for setup up the database, `ActDbContext` for actual test and `AssertDbContext` for making assertions. All instances are created equally, they are using the same `DbConnection` and `DbTransaction`and are created *lazily* on the first access of the corresponding property. 
+Derive from `SqlServerDbContextIntegrationTests<TDbContext>` when using SQL Server or from `SqliteDbContextIntegrationTests<TDbContext>` for SQLite and replace the generic parameter `TDbContext` with the type of your `DbContext`. The corresponding base class provides 3 instances of the `DbContext`: `ArrangeDbContext` for setup up the database, `ActDbContext` for actual test and `AssertDbContext` for making assertions. All instances are created equally, they are using the same `DbConnection` and `DbTransaction`and are created *lazily* on the first access of the corresponding property.
 
 ``` csharp
-public class MyIntegrationTests 
+public class MyIntegrationTests
        : SqlServerDbContextIntegrationTests<DemoDbContext>
      //: SqliteDbContextIntegrationTests<DemoDbContext>
 
@@ -167,10 +169,10 @@ The `DbContext` provider builder allows to specify the `migrationExecutionStrate
 # Recommendations
 
 * Redirect EF logs to the test runner output using the method `.UseLogging(...)` on the builder.
-* **SQL Server only**: When the tests are isolated by using randomly generated schemas then use a different schema for each (git)branch when running tests on CI like Azure DevOps or GitHub.  (see method [ConfigureTestDbContextProvider](https://dev.azure.com/pawelgerr/_git/Thinktecture.EntityFrameworkCore?path=%2Ftests%2FThinktecture.EntityFrameworkCore.SqlServer.Tests%2FIntegrationTestsBase.cs&version=GBmaster) to get an example)
+* **SQL Server only**: When the tests are isolated by using randomly generated schemas then use a different schema for each (git)branch when running tests on CI like Azure DevOps or GitHub.  (see method [ConfigureTestDbContextProvider](https://github.com/PawelGerr/Thinktecture.EntityFrameworkCore/blob/master/tests/Thinktecture.EntityFrameworkCore.SqlServer.Tests/IntegrationTestsBase.cs) to get an example)
 
 ## Samples
-All integration tests for `Thinktecture.EntityFrameworkCore.SqlServer` are using the class `SqlServerDbContextIntegrationTests<TDbContext>`. 
+All integration tests for `Thinktecture.EntityFrameworkCore.SqlServer` are using the class `SqlServerDbContextIntegrationTests<TDbContext>`.
 Examples:
-* [tests/../BulkInsertIntoTempTableAsync.cs](https://dev.azure.com/pawelgerr/_git/Thinktecture.EntityFrameworkCore?path=%2Ftests%2FThinktecture.EntityFrameworkCore.SqlServer.Tests%2FExtensions%2FDbContextExtensionsTests%2FBulkInsertIntoTempTableAsync.cs&version=GBmaster)
-* [tests/../RowNumber.cs](https://dev.azure.com/pawelgerr/_git/Thinktecture.EntityFrameworkCore?path=%2Ftests%2FThinktecture.EntityFrameworkCore.SqlServer.Tests%2FExtensions%2FSqlServerDbFunctionsExtensionsTests%2FRowNumber.cs&version=GBmaster)
+* [tests/../BulkInsertIntoTempTableAsync.cs](https://github.com/PawelGerr/Thinktecture.EntityFrameworkCore/blob/master/tests/Thinktecture.EntityFrameworkCore.SqlServer.Tests/Extensions/DbContextExtensionsTests/BulkInsertIntoTempTableAsync.cs)
+* [tests/../RowNumber.cs](https://github.com/PawelGerr/Thinktecture.EntityFrameworkCore/blob/master/tests/Thinktecture.EntityFrameworkCore.SqlServer.Tests/Extensions/SqlServerDbFunctionsExtensionsTests/RowNumber.cs)

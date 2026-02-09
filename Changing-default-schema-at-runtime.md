@@ -1,13 +1,13 @@
 Required Nuget Package:
-[![Thinktecture.EntityFrameworkCore.Relational](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.Relational.svg?label=Thinktecture.EntityFrameworkCore.Relational&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.Relational/)  
+[![Thinktecture.EntityFrameworkCore.Relational](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.Relational.svg?label=Thinktecture.EntityFrameworkCore.Relational&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.Relational/)
 
-Changes the default schema of the `DbContext` and its `Migrations` at runtime.
+Changes the default schema of the `DbContext` and its `Migrations` at runtime. Works with all supported providers (SQL Server, PostgreSQL, SQLite).
 
 # Usage
 
 ## 1. Implement `IDbDefaultSchema`
 
-The `DbContext` has to implement the interface `IDbDefaultSchema`. The interface provides a new property `Schema` of type `string`. 
+The `DbContext` has to implement the interface `IDbDefaultSchema`. The interface provides a new property `Schema` of type `string`.
 
 ``` csharp
 public class DemoDbContext : DbContext, IDbDefaultSchema
@@ -33,6 +33,7 @@ services
    .AddDbContext<DemoDbContext>(builder => builder
                                               //.UseSqlite("...")
                                               .UseSqlServer("...")
+                                              //.UseNpgsql("...")
                                               ...
                                               .AddSchemaRespectingComponents());
 ```

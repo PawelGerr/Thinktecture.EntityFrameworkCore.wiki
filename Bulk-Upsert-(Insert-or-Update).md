@@ -1,5 +1,6 @@
-Required Nuget Package: 
+Required Nuget Package:
 [![Thinktecture.EntityFrameworkCore.SqlServer](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.SqlServer.svg?label=Thinktecture.EntityFrameworkCore.SqlServer&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.SqlServer/)
+[![Thinktecture.EntityFrameworkCore.PostgreSQL](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.PostgreSQL.svg?label=Thinktecture.EntityFrameworkCore.PostgreSQL&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.PostgreSQL/)
 [![Thinktecture.EntityFrameworkCore.Sqlite](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.Sqlite.svg?label=Thinktecture.EntityFrameworkCore.Sqlite&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.Sqlite/)
 
 Allows bulk-upsert of entities.
@@ -9,8 +10,9 @@ Allows bulk-upsert of entities.
 * [Bulk Upsert Options](#bulk-upsert-options)
   * [Upsert subset of properties only](#upsert-subset-of-properties-only)
   * [Insert-only](#insert-only)
-  * [MERGE table hints (SQL Server)](#merge-table-hints-(sql-server))
-  * [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-(sql-server))
+  * [MERGE table hints (SQL Server)](#merge-table-hints-sql-server)
+  * [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-sql-server)
+  * [PostgreSQL: Conflict Do Nothing](#postgresql-conflict-do-nothing)
 * [Limitations](#limitations)
 
 ## Enable bulk-upsert support
@@ -20,17 +22,22 @@ Enable bulk-upsert support by using the extension method `AddBulkOperationSuppor
 > If you are using Lazy Loading then disable the registration of temp tables for primites types `sqlOptions.AddBulkOperationSupport(configureTempTablesForPrimitiveTypes: false)`.
 
 ``` csharp
-var services = new ServiceCollection() 
+var services = new ServiceCollection()
                        .AddDbContext<DemoDbContext>(builder => builder
                                // SQL Server
                                .UseSqlServer("conn-string", sqlOptions =>
                                                             {
                                                                  sqlOptions.AddBulkOperationSupport();
                                                             })
-                               // SQLite
-                               //.UseSqlite("conn-string", sqlOptions =>
+                               // PostgreSQL
+                               //.UseNpgsql("conn-string", npgsqlOptions =>
                                //                          {
-                               //                                sqlOptions.AddBulkOperationSupport();
+                               //                                npgsqlOptions.AddBulkOperationSupport();
+                               //                          })
+                               // SQLite
+                               //.UseSqlite("conn-string", sqliteOptions =>
+                               //                          {
+                               //                                sqliteOptions.AddBulkOperationSupport();
                                //                          })
 ```
 
@@ -57,6 +64,7 @@ await ctx.BulkInsertOrUpdateAsync(new[] { newCustomer, customer },
 Use the corresponding implementation of `IBulkInsertOrUpdateOptions` to configure the upsert of entities.
 
 * SQL Server: `SqlServerBulkInsertOrUpdateOptions`
+* PostgreSQL: `NpgsqlBulkInsertOrUpdateOptions`
 * SQLite: `SqliteBulkInsertOrUpdateOptions`
 
 ## Upsert subset of properties only
@@ -90,7 +98,9 @@ await ctx.BulkInsertOrUpdateAsync(customersToUpsert, options);
 
 ## MERGE table hints (SQL Server)
 
-The bulk upsert is implemented via `MERGE` command. The table hints can be configured via `MergeTableHints`.
+The bulk upsert is implemented via `MERGE` command on SQL Server. The table hints can be configured via `MergeTableHints`.
+
+> PostgreSQL uses `INSERT ... ON CONFLICT` instead of MERGE.
 
 ```csharp
 var options = new SqlServerBulkInsertOrUpdateOptions
@@ -114,6 +124,21 @@ var options = new SqlServerBulkInsertOrUpdateOptions
      SqlBulkCopyOptions = SqlBulkCopyOptions.Default
   }
 };
+```
+
+## PostgreSQL: Conflict Do Nothing
+
+PostgreSQL uses `INSERT ... ON CONFLICT` for upserts. You can set `ConflictDoNothing` to silently skip conflicting rows instead of updating them.
+
+```csharp
+var options = new NpgsqlBulkInsertOrUpdateOptions
+{
+  // Uses ON CONFLICT ... DO NOTHING instead of DO UPDATE SET.
+  // Conflicting rows are silently skipped rather than updated.
+  ConflictDoNothing = true
+};
+
+await ctx.BulkInsertOrUpdateAsync(customersToUpsert, options);
 ```
 
 # Limitations

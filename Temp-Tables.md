@@ -1,5 +1,6 @@
-Required Nuget Package: 
+Required Nuget Package:
 [![Thinktecture.EntityFrameworkCore.SqlServer](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.SqlServer.svg?label=Thinktecture.EntityFrameworkCore.SqlServer&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.SqlServer/)
+[![Thinktecture.EntityFrameworkCore.PostgreSQL](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.PostgreSQL.svg?label=Thinktecture.EntityFrameworkCore.PostgreSQL&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.PostgreSQL/)
 [![Thinktecture.EntityFrameworkCore.Sqlite](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.Sqlite.svg?label=Thinktecture.EntityFrameworkCore.Sqlite&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.Sqlite/)
 
 Allows bulk insert of values and complex objects into temp tables.
@@ -9,7 +10,7 @@ Allows bulk insert of values and complex objects into temp tables.
 * [Bulk Insert Options](#bulk-insert-options)
   * [Temp tables with a subset of properties](#temp-tables-with-a-subset-of-properties)
   * [Primary key creation](#primary-key-creation)
-  * [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-(sql-server))
+  * [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-sql-server)
   * [Reuse of the temp table within the same connection](#reuse-of-the-temp-table-within-the-same-connection)
 * [Recommendations](#recommendations)
 * [Limitations](#limitations)
@@ -23,17 +24,22 @@ Enable temp table support using the extension method `AddBulkOperationSupport`.
 > If you are using Lazy Loading then disable the registration of temp tables for primites types `sqlOptions.AddBulkOperationSupport(configureTempTablesForPrimitiveTypes: false)`.
 
 ``` csharp
-var services = new ServiceCollection() 
+var services = new ServiceCollection()
                        .AddDbContext<DemoDbContext>(builder => builder
                                // SQL Server
                                .UseSqlServer("conn-string", sqlOptions =>
                                                             {
                                                                  sqlOptions.AddBulkOperationSupport();
                                                             })
-                               // SQLite
-                               //.UseSqlite("conn-string", sqlOptions =>
+                               // PostgreSQL
+                               //.UseNpgsql("conn-string", npgsqlOptions =>
                                //                          {
-                               //                                sqlOptions.AddBulkOperationSupport();
+                               //                                npgsqlOptions.AddBulkOperationSupport();
+                               //                          })
+                               // SQLite
+                               //.UseSqlite("conn-string", sqliteOptions =>
+                               //                          {
+                               //                                sqliteOptions.AddBulkOperationSupport();
                                //                          })
 ```
 
@@ -80,7 +86,7 @@ public class DemoDbContext : DbContext
 
 Use one of the extension methods overloads of `BulkInsertValuesIntoTempTableAsync`/`BulkInsertIntoTempTableAsync` to create a temp table and to insert data into it.
 
-> Remarks: The `SqlConnection`/`SqliteConnection` is opened before creation of a temp table automatically. The connection must stay open the whole time because a temp table becomes inaccessible after the connection is closed.
+> Remarks: The database connection is opened before creation of a temp table automatically. The connection must stay open the whole time because a temp table becomes inaccessible after the connection is closed.
 
 Bulk insert of value and complex objects into temp tables with default settings:
 
@@ -108,7 +114,7 @@ IQueryable<Customer> query = tempTable.Query;
 
 The returned object `tempTable` is of type `ITempTableQuery<T>`. The `ITempTableQuery<T>` is an `IAsyncDisposable/IDisposable` so the caller can `Dispose` (i.e. `DROP`) the temp table and close the previously opened connection.
 
-> **Remarks**: Closing the connection by disposing the `ITempTableQuery<T>` is a good practice, especially if the lifetime of the `DbContext` is managed manually and not by DI.  
+> **Remarks**: Closing the connection by disposing the `ITempTableQuery<T>` is a good practice, especially if the lifetime of the `DbContext` is managed manually and not by DI.
 But, if the temp table is being used during a request of an [ASP.NET Core](https://docs.microsoft.com/en-us/aspnet/core/) application then *forgetting* to dispose the temp table is not critical in most cases because the instances of `DbContexts` (and the `DbConntection` inside them) are very short-lived and will be disposed of automatically at the end of the request. After that, the disposed `DbConnection` is added back to internal connection pool and is being *reset* before reuse so the next request don't have access to the temp tables from the previous one.
 
 # Bulk Insert Options
@@ -116,6 +122,7 @@ But, if the temp table is being used during a request of an [ASP.NET Core](https
 Use the corresponding implementation of `ITempTableBulkInsertOptions` to configure the creation of the temp tables and the insertion of values/entities into temp table.
 
 * SQL Server: `SqlServerTempTableBulkInsertOptions`
+* PostgreSQL: `NpgsqlTempTableBulkInsertOptions`
 * SQLite: `SqliteTempTableBulkInsertOptions`
 
 ## Temp tables with a subset of properties
@@ -124,7 +131,7 @@ By default, the temp table is created for all properties of an entity. You can u
 
 ```csharp
 var options = new SqlServerTempTableBulkInsertOptions
-{                 
+{
    PropertiesToInsert = IEntityPropertiesProvider.Include<Customer>(c => new { c.Id, c.FirstName, c.LastName }),
    // use "IEntityPropertiesProvider.Exclude" to exclude properties
 
@@ -163,7 +170,7 @@ When using this feature with **MS SQL Server** then you can specify **when** the
 
 ``` csharp
 var options = new SqlServerTempTableBulkInsertOptions
-{ 
+{
     MomentOfPrimaryKeyCreation = MomentOfSqlServerPrimaryKeyCreation.AfterBulkInsert // default
 };
 

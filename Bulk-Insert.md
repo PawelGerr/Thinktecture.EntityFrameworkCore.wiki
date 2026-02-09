@@ -1,5 +1,6 @@
-Required Nuget Package: 
+Required Nuget Package:
 [![Thinktecture.EntityFrameworkCore.SqlServer](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.SqlServer.svg?label=Thinktecture.EntityFrameworkCore.SqlServer&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.SqlServer/)
+[![Thinktecture.EntityFrameworkCore.PostgreSQL](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.PostgreSQL.svg?label=Thinktecture.EntityFrameworkCore.PostgreSQL&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.PostgreSQL/)
 [![Thinktecture.EntityFrameworkCore.Sqlite](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.Sqlite.svg?label=Thinktecture.EntityFrameworkCore.Sqlite&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.Sqlite/)
 
 Allows bulk-insert of entities.
@@ -8,7 +9,8 @@ Allows bulk-insert of entities.
 * [Usage](#usage)
 * [Bulk Insert Options](#bulk-insert-options)
   * [Insert subset of properties only](#insert-subset-of-properties-only)
-  * [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-(sql-server))
+  * [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-sql-server)
+  * [PostgreSQL-specific options](#postgresql-specific-options)
 * [Limitations](#limitations)
 
 ## Enable bulk-insert support
@@ -18,17 +20,22 @@ Enable bulk-insert support by using the extension method `AddBulkOperationSuppor
 > If you are using Lazy Loading then disable the registration of temp tables for primites types `sqlOptions.AddBulkOperationSupport(configureTempTablesForPrimitiveTypes: false)`.
 
 ``` csharp
-var services = new ServiceCollection() 
+var services = new ServiceCollection()
                        .AddDbContext<DemoDbContext>(builder => builder
                                // SQL Server
                                .UseSqlServer("conn-string", sqlOptions =>
                                                             {
                                                                  sqlOptions.AddBulkOperationSupport();
                                                             })
-                               // SQLite
-                               //.UseSqlite("conn-string", sqlOptions =>
+                               // PostgreSQL
+                               //.UseNpgsql("conn-string", npgsqlOptions =>
                                //                          {
-                               //                                sqlOptions.AddBulkOperationSupport();
+                               //                                npgsqlOptions.AddBulkOperationSupport();
+                               //                          })
+                               // SQLite
+                               //.UseSqlite("conn-string", sqliteOptions =>
+                               //                          {
+                               //                                sqliteOptions.AddBulkOperationSupport();
                                //                          })
 ```
 
@@ -55,6 +62,7 @@ await ctx.BulkInsertAsync(customersToInsert, c => new { c.Id });
 Use the corresponding implementation of `IBulkInsertOptions` to configure the insert of the entities.
 
 * SQL Server: `SqlServerBulkInsertOptions`
+* PostgreSQL: `NpgsqlBulkInsertOptions`
 * SQLite: `SqliteBulkInsertOptions`
 
 ## Insert subset of properties only
@@ -63,7 +71,7 @@ By default, all properties of an entity are going to be inserted. You can use th
 
 ```csharp
 var options = new SqlServerBulkInsertOptions
-{                 
+{
    PropertiesToInsert = IEntityPropertiesProvider.Include<Customer>(c => new { c.Id, c.FirstName, c.LastName }),
    // use "IEntityPropertiesProvider.Exclude" to exclude properties
 };
@@ -81,6 +89,25 @@ var options = new SqlServerBulkInsertOptions
   BulkCopyTimeout = TimeSpan.FromSeconds(5),
   SqlBulkCopyOptions = SqlBulkCopyOptions.Default
 };
+```
+
+## PostgreSQL-specific options
+
+PostgreSQL uses the `COPY` command internally for maximum performance.
+
+```csharp
+var options = new NpgsqlBulkInsertOptions
+{
+   // FREEZE option: rows are frozen immediately, bypassing MVCC visibility checks.
+   // Significantly improves performance for bulk loads into newly created/truncated tables.
+   Freeze = true,
+
+   CommandTimeout = TimeSpan.FromSeconds(60),
+
+   PropertiesToInsert = IEntityPropertiesProvider.Include<Customer>(c => new { c.Id, c.FirstName, c.LastName })
+};
+
+await ctx.BulkInsertAsync(customersToInsert, options);
 ```
 
 # Limitations

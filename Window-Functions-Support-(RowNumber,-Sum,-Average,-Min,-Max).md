@@ -1,19 +1,33 @@
-Required Nuget Package: 
+Required Nuget Package:
 [![Thinktecture.EntityFrameworkCore.SqlServer](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.SqlServer.svg?label=Thinktecture.EntityFrameworkCore.SqlServer&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.SqlServer/)
+[![Thinktecture.EntityFrameworkCore.PostgreSQL](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.PostgreSQL.svg?label=Thinktecture.EntityFrameworkCore.PostgreSQL&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.PostgreSQL/)
 [![Thinktecture.EntityFrameworkCore.Sqlite](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.Sqlite.svg?label=Thinktecture.EntityFrameworkCore.Sqlite&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.Sqlite/)
 
 # Motivation
-Enables the usage of function `ROW_NUMBER` (SQLite and SQL Server) in Entity Framework Core queries.
-The functions `SUM`, `AVG`, `MIN` and `MAX` are available in MS SQL Server only.
+Enables the usage of window functions in Entity Framework Core queries.
+
+| Function | SQL Server | PostgreSQL | SQLite |
+|----------|-----------|-----------|--------|
+| `ROW_NUMBER` | Yes | Yes | Yes |
+| `SUM` | Yes | Yes | No |
+| `AVG` | Yes | Yes | No |
+| `MIN` | Yes | Yes | No |
+| `MAX` | Yes | Yes | No |
 
 # Usage
-## 1. Activate the RowNumber support
+## 1. Activate the window functions support
 
 ``` csharp
-var services = new ServiceCollection() 
+var services = new ServiceCollection()
                        .AddDbContext<DemoDbContext>(builder => builder
-                               .UseSqlServer("conn-string", 
-                                             options => options.AddWindowFunctionsSupport());
+                               .UseSqlServer("conn-string",
+                                             options => options.AddWindowFunctionsSupport())
+                               // or PostgreSQL
+                               //.UseNpgsql("conn-string",
+                               //           options => options.AddWindowFunctionsSupport())
+                               // or SQLite (RowNumber only)
+                               //.UseSqlite("conn-string",
+                               //           options => options.AddWindowFunctionsSupport())
 ```
 
 ## 2. Use Extension methods `RowNumber`, `Sum`, `Average`, `Min`, `Max`
@@ -23,8 +37,8 @@ var services = new ServiceCollection()
 1 column only
 
 ``` csharp
-DbContext.OrderItems.Select(o => new 
-                     { 
+DbContext.OrderItems.Select(o => new
+                     {
                         RowNumber = EF.Functions.RowNumber(EF.Functions.OrderBy(o.ProductId))
                      })
 ```
@@ -32,8 +46,8 @@ DbContext.OrderItems.Select(o => new
 Use `AsSubQuery` before using the `RowNumber` in `Where`
 
 ``` csharp
-DbContext.OrderItems.Select(o => new 
-                     { 
+DbContext.OrderItems.Select(o => new
+                     {
                         RowNumber = EF.Functions.RowNumber(EF.Functions.OrderBy(o.ProductId))
                      })
                      .AsSubQuery()
@@ -43,8 +57,8 @@ DbContext.OrderItems.Select(o => new
 `ORDER BY ... DESC`
 
 ``` csharp
-DbContext.OrderItems.Select(o => new 
-                     { 
+DbContext.OrderItems.Select(o => new
+                     {
                         RowNumber = EF.Functions.RowNumber(EF.Functions.OrderByDescending(o.ProductId))
                      })
 ```
@@ -52,22 +66,22 @@ DbContext.OrderItems.Select(o => new
 Order by multiple columns
 
 ``` csharp
-DbContext.OrderItems.Select(o => new 
-                     { 
+DbContext.OrderItems.Select(o => new
+                     {
                         RowNumber = EF.Functions.RowNumber(EF.Functions.OrderBy(o.ProductId)
                                                                        .ThenByDescending(o.OrderId))
                      })
 ```
 
-### 2.1 RowNumber with `PARTITION BY` and `ORDER BY`
+### 2.2 RowNumber with `PARTITION BY` and `ORDER BY`
 
 First parameter defines the `PARTITION BY` part and the second the `ORDER BY` part.
 
 ``` csharp
 // partition by "ProductId"
 // order by "OrderId" and "Count"
-DbContext.OrderItems.Select(o => new 
-                     { 
+DbContext.OrderItems.Select(o => new
+                     {
                         RowNumber = EF.Functions.RowNumber(o.ProductId,
                                                            EF.Functions.OrderBy(o.OrderId)
                                                                        .ThenBy(e.Count))
@@ -75,15 +89,18 @@ DbContext.OrderItems.Select(o => new
 
 // partition by "ProductId" and "OrderId"
 // order by "Count"
-DbContext.OrderItems.Select(o => new 
-                     { 
+DbContext.OrderItems.Select(o => new
+                     {
                         RowNumber = EF.Functions.RowNumber(o.ProductId, o.OrderId,
                                                            EF.Functions.OrderBy(o.Count))
                       })
 ```
 
+> Supports up to 16 PARTITION BY columns.
 
-### 2.2 [SQL Server] Functions `Sum`, `Average`, `Min` and `Max` with and without `ORDER BY`
+### 2.3 Functions `Sum`, `Average`, `Min` and `Max` with and without `ORDER BY`
+
+Available on **SQL Server** and **PostgreSQL**.
 
 The first parameter is a column or mathematical expression to aggregate. Afterwards we specify the columns to `PARTITION BY`.
 As the last (optional) parameter we can define an `ORDER BY` clause.
@@ -171,7 +188,7 @@ var productList = await ctx.ProductTranslations
                             .ToListAsync();
 ```
 
-Generated SQL:
+Generated SQL (SQL Server):
 
 ```sql
 SELECT [t].[ProductId], [t].[Id], [t].[Name], [t].[LangOrder]

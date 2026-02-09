@@ -1,7 +1,8 @@
-Required Nuget Package: 
+Required Nuget Package:
 [![Thinktecture.EntityFrameworkCore.SqlServer](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.SqlServer.svg?label=Thinktecture.EntityFrameworkCore.SqlServer&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.SqlServer/)
+[![Thinktecture.EntityFrameworkCore.PostgreSQL](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.PostgreSQL.svg?label=Thinktecture.EntityFrameworkCore.PostgreSQL&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.PostgreSQL/)
 
-**Requires SQL Server with JSON support (SQL Server 2016 or later, Azure SQL Database)**
+**SQL Server** requires JSON support (SQL Server 2016 or later, Azure SQL Database).
 
 Converts a collection of values or complex objects to an `IQueryable<T>`.
 
@@ -14,13 +15,18 @@ Converts a collection of values or complex objects to an `IQueryable<T>`.
 ## Enable support for collection parameters
 
 ``` csharp
-var services = new ServiceCollection() 
+var services = new ServiceCollection()
                        .AddDbContext<DemoDbContext>(builder => builder
                                // SQL Server
                                .UseSqlServer("conn-string", sqlOptions =>
                                                             {
                                                                  sqlOptions.AddCollectionParameterSupport();
                                                             })
+                               // PostgreSQL
+                               //.UseNpgsql("conn-string", npgsqlOptions =>
+                               //                          {
+                               //                                npgsqlOptions.AddCollectionParameterSupport();
+                               //                          })
 ```
 
 ## Introduce Types to be convertible
@@ -81,7 +87,7 @@ An example with a collection of complex objects having 2 properties.
 ```csharp
 var parameters = new[] { new MyParameter(customerId, 42) };
 
-IQueryable<MyParameter> parametersQuery = ctx.CreateComplexCollectionParameter();
+IQueryable<MyParameter> parametersQuery = ctx.CreateComplexCollectionParameter(parameters);
 
 // Use the "IQueryable<MyParameter>" as you need to
 var customers = await ctx.Customers
@@ -94,7 +100,7 @@ var customers = await ctx.Customers
 
 # Behind the scenes
 
-The provided values to `CreateScalarCollectionParameter` and objects to `ConfigureComplexCollectionParameter` are serialized to JSON using the library `System.Text.Json`. The JSON-string is sent as a `SqlParameter` to the database and is processed using `OPENJSON`.
+The provided values to `CreateScalarCollectionParameter` and objects to `CreateComplexCollectionParameter` are serialized to JSON using the library `System.Text.Json`. On **SQL Server** the JSON string is sent as a `SqlParameter` and processed using `OPENJSON`. On **PostgreSQL** the JSON string is processed using PostgreSQL's JSON functions.
 
 This approach usually don't require any adjustments on anything when working with **scalar values**.
 
@@ -124,7 +130,7 @@ public record MyParameter(
 Alternatively, you can control virtually the whole JSON serialization by passing in your `JsonSerializerOptions` with custom `JsonConverters`.
 
 ```csharp
-var services = new ServiceCollection() 
+var services = new ServiceCollection()
                        .AddDbContext<DemoDbContext>(builder => builder
                                // SQL Server
                                .UseSqlServer("conn-string", sqlOptions =>
@@ -133,4 +139,11 @@ var services = new ServiceCollection()
 
                                                                  sqlOptions.AddCollectionParameterSupport(jsonSerializerOptions);
                                                             })
+                               // PostgreSQL
+                               //.UseNpgsql("conn-string", npgsqlOptions =>
+                               //                          {
+                               //                                var jsonSerializerOptions = new JsonSerializerOptions();
+                               //
+                               //                                npgsqlOptions.AddCollectionParameterSupport(jsonSerializerOptions);
+                               //                          })
 ```
