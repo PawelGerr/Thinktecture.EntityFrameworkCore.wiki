@@ -12,6 +12,7 @@ Allows bulk insert of values and complex objects into temp tables.
   * [Primary key creation](#primary-key-creation)
   * [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-sql-server)
   * [Reuse of the temp table within the same connection](#reuse-of-the-temp-table-within-the-same-connection)
+  * [Collation handling (PostgreSQL)](#collation-handling-postgresql)
 * [Recommendations](#recommendations)
 * [Limitations](#limitations)
 
@@ -114,6 +115,15 @@ IQueryable<Customer> query = tempTable.Query;
 
 The returned object `tempTable` is of type `ITempTableQuery<T>`. The `ITempTableQuery<T>` is an `IAsyncDisposable/IDisposable` so the caller can `Dispose` (i.e. `DROP`) the temp table and close the previously opened connection.
 
+The `ITempTableQuery<T>` also exposes `NumberOfInsertedRows` which reports how many rows were inserted into the temp table:
+
+```csharp
+List<Customer> customersToInsert = ...;
+await using var tempTable = await ctx.BulkInsertIntoTempTableAsync(customersToInsert);
+
+int insertedCount = tempTable.NumberOfInsertedRows;
+```
+
 > **Remarks**: Closing the connection by disposing the `ITempTableQuery<T>` is a good practice, especially if the lifetime of the `DbContext` is managed manually and not by DI.
 But, if the temp table is being used during a request of an [ASP.NET Core](https://docs.microsoft.com/en-us/aspnet/core/) application then *forgetting* to dispose the temp table is not critical in most cases because the instances of `DbContexts` (and the `DbConntection` inside them) are very short-lived and will be disposed of automatically at the end of the request. After that, the disposed `DbConnection` is added back to internal connection pool and is being *reset* before reuse so the next request don't have access to the temp tables from the previous one.
 
@@ -127,7 +137,9 @@ Use the corresponding implementation of `ITempTableBulkInsertOptions` to configu
 
 ## Temp tables with a subset of properties
 
-By default, the temp table is created for all properties of an entity. You can use the options to specify the columns to insert.
+By default, the temp table is created for all properties of an entity. You can use `PropertiesToInsert` to specify which columns to insert.
+
+When inserting only a subset of properties, you should also set `UsePropertiesToInsertForTempTableCreation` to `true` so that the temp table is created with only the selected columns:
 
 ```csharp
 var options = new SqlServerTempTableBulkInsertOptions
@@ -143,6 +155,43 @@ await using var tempTable = await ctx.BulkInsertIntoTempTableAsync(customersToIn
 
 // we may access included properties only
 var query = await tempTable.Query.Select(c => new { c.Id, c.FirstName, c.LastName });
+```
+
+### UsePropertiesToInsertForTempTableCreation
+
+The `Advanced.UsePropertiesToInsertForTempTableCreation` setting controls whether the temp table structure matches the selected properties or the full entity:
+
+* **`true`** (recommended when using `PropertiesToInsert`): The temp table is created with **only the selected columns**. Excluded columns do not exist in the temp table, so there are no NOT NULL constraint issues.
+* **`false`** (default): The temp table is created with **all columns** from the entity, but only the selected columns are populated during the bulk insert. Excluded columns receive `NULL` values. If any excluded column has a `NOT NULL` constraint (e.g., a non-nullable value type like `int` or a required `string` property), the database will throw a constraint violation error.
+
+For example, given an entity with a required `Count` column (type `int`, which is always `NOT NULL` in the database), using `PropertiesToInsert` to insert only the `Id` column with `UsePropertiesToInsertForTempTableCreation = false` will fail:
+
+```csharp
+// This will FAIL with a NOT NULL constraint violation because the temp table
+// has all columns (including the NOT NULL "Count" column) but only "Id" is inserted.
+var options = new SqlServerTempTableBulkInsertOptions
+{
+   PropertiesToInsert = IEntityPropertiesProvider.Include<Customer>(c => c.Id),
+   Advanced = { UsePropertiesToInsertForTempTableCreation = false } // default
+};
+
+// Throws: "Cannot insert the value NULL into column 'Count'..." (SQL Server)
+//         "NOT NULL constraint failed..." (SQLite)
+//         "null value in column ... violates not-null constraint" (PostgreSQL)
+await ctx.BulkInsertIntoTempTableAsync(customers, options);
+```
+
+To avoid this, set `UsePropertiesToInsertForTempTableCreation = true` so the temp table only contains the columns you are inserting:
+
+```csharp
+// This works because the temp table only has the "Id" column.
+var options = new SqlServerTempTableBulkInsertOptions
+{
+   PropertiesToInsert = IEntityPropertiesProvider.Include<Customer>(c => c.Id),
+   Advanced = { UsePropertiesToInsertForTempTableCreation = true }
+};
+
+await using var tempTable = await ctx.BulkInsertIntoTempTableAsync(customers, options);
 ```
 
 ## Primary Key Creation
@@ -197,6 +246,38 @@ var options = new SqlServerTempTableBulkInsertOptions
   DropTableOnDispose = false,
   TruncateTableIfExists = true
 };
+```
+
+## Collation handling (PostgreSQL)
+
+When creating temp tables for string columns that have a custom collation, the collation is included in the column definition. By default, collation strings containing a `.` are interpreted as `schema.collation_name` and each component is escaped separately (e.g., `myschema.ci` becomes `COLLATE "myschema"."ci"`).
+
+If your collation name itself contains a dot and should not be split, set `SplitCollationComponents` to `false`. In that case the entire collation string is escaped as a single identifier (e.g., `myschema.ci` becomes `COLLATE "myschema.ci"`).
+
+```csharp
+// Via NpgsqlTempTableCreationOptions (when creating temp tables directly)
+var creationOptions = new NpgsqlTempTableCreationOptions
+{
+   SplitCollationComponents = false // default is true
+};
+
+await using var tempTable = await tempTableCreator.CreateTempTableAsync(entityType, creationOptions);
+
+// Via NpgsqlTempTableBulkInsertOptions (when using bulk insert into temp tables)
+var bulkInsertOptions = new NpgsqlTempTableBulkInsertOptions
+{
+   SplitCollationComponents = false // default is true
+};
+
+await using var tempTable = await ctx.BulkInsertIntoTempTableAsync(entities, bulkInsertOptions);
+
+// Via NpgsqlBulkOperationTempTableOptions (when using bulk update/upsert operations)
+var updateOptions = new NpgsqlBulkUpdateOptions
+{
+   TempTableOptions = { SplitCollationComponents = false }
+};
+
+await ctx.BulkUpdateAsync(entities, updateOptions);
 ```
 
 # Recommendations

@@ -42,20 +42,20 @@ var services = new ServiceCollection()
 
 # Usage
 
-Use one of the method overloads of `BulkInsertAsync` to bulk-insert entities.
+Use one of the method overloads of `BulkInsertAsync` to bulk-insert entities. The method returns the number of inserted rows.
 
 ``` csharp
 List<Customer> customersToInsert = ...;
 
 // insert entities as a whole
-await ctx.BulkInsertAsync(customersToInsert);
+int numberOfInsertedRows = await ctx.BulkInsertAsync(customersToInsert);
 
 // only "Id" has to be sent to the DB
 // alternative ways to specify the column(s):
 // * c => new { c.Id }
 // * c => c.Id
 // * new SqlServerBulkInsertOptions { PropertiesToInsert = IEntityPropertiesProvider.Exclude<Customer>(c => new { c.Id })};
-await ctx.BulkInsertAsync(customersToInsert, c => new { c.Id });
+numberOfInsertedRows = await ctx.BulkInsertAsync(customersToInsert, c => new { c.Id });
 ```
 
 # Bulk Insert Options
