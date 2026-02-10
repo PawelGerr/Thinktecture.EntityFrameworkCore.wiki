@@ -9,6 +9,7 @@ Allows bulk-upsert of entities.
 * [Usage](#usage)
 * [Bulk Upsert Options](#bulk-upsert-options)
   * [Upsert subset of properties only](#upsert-subset-of-properties-only)
+  * [Table and schema override](#table-and-schema-override)
   * [Insert-only](#insert-only)
   * [MERGE table hints (SQL Server)](#merge-table-hints-sql-server)
   * [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-sql-server)
@@ -82,6 +83,36 @@ var options = new SqlServerBulkInsertOrUpdateOptions
 
 await ctx.BulkInsertOrUpdateAsync(customersToUpsert, options);
 ```
+
+## Table and schema override
+
+By default, the target table name and schema are resolved from the EF Core model metadata. You can override them per-operation via options. When `null` (the default), the model-based resolution is used.
+
+```csharp
+// SQL Server
+var options = new SqlServerBulkInsertOrUpdateOptions
+{
+   TableName = "ArchiveCustomers",
+   Schema = "archive"
+};
+
+// PostgreSQL
+var options = new NpgsqlBulkInsertOrUpdateOptions
+{
+   TableName = "ArchiveCustomers",
+   Schema = "archive"
+};
+
+// SQLite
+var options = new SqliteBulkInsertOrUpdateOptions
+{
+   TableName = "ArchiveCustomers"
+};
+
+await ctx.BulkInsertOrUpdateAsync(customersToUpsert, options);
+```
+
+> **Note:** Column resolution still uses the EF Core model. The target table must have compatible columns.
 
 ## Insert-only
 

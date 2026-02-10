@@ -9,6 +9,7 @@ Allows bulk-update of entities.
 * [Usage](#usage)
 * [Bulk Update Options](#bulk-update-options)
   * [Update subset of properties only](#update-subset-of-properties-only)
+  * [Table and schema override](#table-and-schema-override)
   * [MERGE table hints (SQL Server)](#merge-table-hints-sql-server)
   * [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-sql-server)
 * [Limitations](#limitations)
@@ -85,6 +86,36 @@ var options = new SqlServerBulkUpdateOptions
 
 await ctx.BulkUpdateAsync(customersToInsert, options);
 ```
+
+## Table and schema override
+
+By default, the target table name and schema are resolved from the EF Core model metadata. You can override them per-operation via options. When `null` (the default), the model-based resolution is used.
+
+```csharp
+// SQL Server
+var options = new SqlServerBulkUpdateOptions
+{
+   TableName = "ArchiveCustomers",
+   Schema = "archive"
+};
+
+// PostgreSQL
+var options = new NpgsqlBulkUpdateOptions
+{
+   TableName = "ArchiveCustomers",
+   Schema = "archive"
+};
+
+// SQLite
+var options = new SqliteBulkUpdateOptions
+{
+   TableName = "ArchiveCustomers"
+};
+
+await ctx.BulkUpdateAsync(customersToUpdate, options);
+```
+
+> **Note:** Column resolution still uses the EF Core model. The target table must have compatible columns.
 
 ## MERGE table hints (SQL Server)
 

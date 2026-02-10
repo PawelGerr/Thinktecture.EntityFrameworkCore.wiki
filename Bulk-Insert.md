@@ -9,6 +9,7 @@ Allows bulk-insert of entities.
 * [Usage](#usage)
 * [Bulk Insert Options](#bulk-insert-options)
   * [Insert subset of properties only](#insert-subset-of-properties-only)
+  * [Table and schema override](#table-and-schema-override)
   * [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-sql-server)
   * [PostgreSQL-specific options](#postgresql-specific-options)
 * [Limitations](#limitations)
@@ -78,6 +79,36 @@ var options = new SqlServerBulkInsertOptions
 
 await ctx.BulkInsertAsync(customersToInsert, options);
 ```
+
+## Table and schema override
+
+By default, the target table name and schema are resolved from the EF Core model metadata. You can override them per-operation via options. When `null` (the default), the model-based resolution is used.
+
+```csharp
+// SQL Server
+var options = new SqlServerBulkInsertOptions
+{
+   TableName = "ArchiveCustomers",
+   Schema = "archive"
+};
+
+// PostgreSQL
+var options = new NpgsqlBulkInsertOptions
+{
+   TableName = "ArchiveCustomers",
+   Schema = "archive"
+};
+
+// SQLite
+var options = new SqliteBulkInsertOptions
+{
+   TableName = "ArchiveCustomers"
+};
+
+await ctx.BulkInsertAsync(customersToInsert, options);
+```
+
+> **Note:** Column resolution still uses the EF Core model. The target table must have compatible columns.
 
 ## Typical SqlBulkCopy options (SQL Server)
 
