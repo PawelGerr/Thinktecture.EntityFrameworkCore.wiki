@@ -12,6 +12,7 @@ Allows bulk-insert of entities.
   * [Table and schema override](#table-and-schema-override)
   * [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-sql-server)
   * [PostgreSQL-specific options](#postgresql-specific-options)
+* [Bulk Insert from Query](#bulk-insert-from-query)
 * [Limitations](#limitations)
 
 ## Enable bulk-insert support
@@ -173,6 +174,82 @@ If the column allows `NULL` then .NET-Value `null` will trigger the default valu
 ### SQLite
 
 With SQLite the default value constraint doesn't trigger when trying to send `null / NULL / DBNull.Value` to both `NULL` and `NOT NULL` columns. The only way to trigger the constraint is not to insert the corresponding property alltogether.
+
+## Bulk Insert from Query
+
+Use `BulkInsertAsync` with an `IQueryable<TSource>` to insert rows from a server-side query without materializing data client-side. This generates `INSERT INTO ... SELECT ... FROM (subquery)`.
+
+### Usage
+
+```csharp
+// Insert from a temp table
+await using var tempTable = await ctx.BulkInsertIntoTempTableAsync(sourceEntities, new SqlServerTempTableBulkInsertOptions());
+
+var affectedRows = await ctx.Set<Customer>().BulkInsertAsync(
+    tempTable.Query,
+    builder => builder
+        .Map(e => e.Id, f => f.Id)
+        .Map(e => e.Name, f => f.Name)
+        .Map(e => e.Email, f => f.Email));
+
+// Insert from a DbSet query
+var sourceQuery = ctx.Set<Customer>()
+                     .Where(c => c.IsActive)
+                     .Select(c => new { c.Id, c.Name, c.Email });
+
+var affectedRows = await ctx.Set<ArchivedCustomer>().BulkInsertAsync(
+    sourceQuery,
+    builder => builder
+        .Map(e => e.Id, f => f.Id)
+        .Map(e => e.Name, f => f.Name)
+        .Map(e => e.Email, f => f.Email));
+```
+
+### Table and schema override
+
+```csharp
+// SQL Server
+var options = new SqlServerBulkInsertFromQueryOptions
+{
+    TableName = "ArchiveCustomers",
+    Schema = "archive"
+};
+
+// PostgreSQL
+var options = new NpgsqlBulkInsertFromQueryOptions
+{
+    TableName = "ArchiveCustomers",
+    Schema = "archive"
+};
+
+// SQLite
+var options = new SqliteBulkInsertFromQueryOptions
+{
+    TableName = "ArchiveCustomers"
+};
+
+await ctx.Set<Customer>().BulkInsertAsync(sourceQuery, mapBuilder, options);
+```
+
+### Generated SQL
+
+All three providers generate the same structure (only identifier quoting differs):
+
+```sql
+-- SQL Server
+INSERT INTO [Schema].[Table] ([Col1], [Col2])
+SELECT s.[SrcCol1], s.[SrcCol2]
+FROM (
+  <source_query>
+) AS s;
+
+-- PostgreSQL / SQLite
+INSERT INTO "Schema"."Table" ("Col1", "Col2")
+SELECT s."SrcCol1", s."SrcCol2"
+FROM (
+  <source_query>
+) AS s;
+```
 
 ## Shadow Properties
 
