@@ -12,6 +12,11 @@ Allows bulk-update of entities.
   * [Table and schema override](#table-and-schema-override)
   * [MERGE table hints (SQL Server)](#merge-table-hints-sql-server)
   * [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-sql-server)
+* [Bulk Update from Query](#bulk-update-from-query)
+  * [Usage](#usage-1)
+  * [Composite key join](#composite-key-join)
+  * [Table/schema override](#tableschema-override)
+  * [Generated SQL by provider](#generated-sql-by-provider)
 * [Limitations](#limitations)
 
 ## Enable bulk-update support
@@ -145,6 +150,133 @@ var options = new SqlServerBulkUpdateOptions
      SqlBulkCopyOptions = SqlBulkCopyOptions.Default
   }
 };
+```
+
+# Bulk Update from Query
+
+Required NuGet Package (one of):
+[![Thinktecture.EntityFrameworkCore.SqlServer](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.SqlServer.svg?label=Thinktecture.EntityFrameworkCore.SqlServer&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.SqlServer/)
+[![Thinktecture.EntityFrameworkCore.PostgreSQL](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.PostgreSQL.svg?label=Thinktecture.EntityFrameworkCore.PostgreSQL&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.PostgreSQL/)
+[![Thinktecture.EntityFrameworkCore.Sqlite](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.Sqlite.svg?label=Thinktecture.EntityFrameworkCore.Sqlite&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.Sqlite/)
+
+Performs a server-side `UPDATE ... FROM` using an `IQueryable<TSource>` as the data source. This avoids materializing data client-side — the source can be a temp table query, a regular `DbSet` query, or any composable LINQ query.
+
+The method joins the target table to the source subquery on specified key columns and applies property assignments defined via a fluent `SetPropertyBuilder`.
+
+## Usage
+
+The API is the same across all three providers — only the options class differs:
+
+```csharp
+// Insert updated values into a temp table
+var updatedCustomers = new List<Customer>
+{
+   new() { Id = customerId1, FirstName = "Updated1", Score = 10 },
+   new() { Id = customerId2, FirstName = "Updated2", Score = 20 }
+};
+
+// SQL Server
+await using var tempTable = await executor.BulkInsertIntoTempTableAsync(
+   updatedCustomers, new SqlServerTempTableBulkInsertOptions());
+
+// PostgreSQL
+// await using var tempTable = await executor.BulkInsertIntoTempTableAsync(
+//    updatedCustomers, new NpgsqlTempTableBulkInsertOptions());
+
+// SQLite
+// await using var tempTable = await executor.BulkInsertIntoTempTableAsync(
+//    updatedCustomers, new SqliteTempTableBulkInsertOptions());
+
+// Update the target table from the temp table query
+var affectedRows = await ctx.Set<Customer>().BulkUpdateAsync(
+   tempTable.Query,                               // IQueryable<Customer> source
+   target => target.Id,                            // target join key
+   source => source.Id,                            // source join key
+   builder => builder
+      .Set(e => e.FirstName, (e, f) => f.FirstName)  // assign from source
+      .Set(e => e.Score, (e, f) => f.Score));
+```
+
+The source can also be a regular `DbSet` query:
+
+```csharp
+var sourceQuery = ctx.Set<Customer>().Where(c => c.IsActive);
+
+var affectedRows = await ctx.Set<Customer>().BulkUpdateAsync(
+   sourceQuery,
+   e => e.Id,
+   f => f.Id,
+   builder => builder.Set(e => e.Score, (e, f) => f.Score));
+```
+
+## Composite key join
+
+Use anonymous types to join on multiple columns:
+
+```csharp
+var affectedRows = await ctx.Set<Customer>().BulkUpdateAsync(
+   sourceQuery,
+   e => new { e.Id, e.Region },
+   f => new { f.Id, f.Region },
+   builder => builder.Set(e => e.Score, (e, f) => f.Score));
+```
+
+Keys are matched by position (first target key ↔ first source key). The number of target and source keys must be the same.
+
+## Table/schema override
+
+Override the target table name or schema per-operation using the provider-specific options class:
+
+```csharp
+// SQL Server
+var affectedRows = await ctx.Set<Customer>().BulkUpdateAsync(
+   sourceQuery,
+   e => e.Id,
+   f => f.Id,
+   builder => builder.Set(e => e.Score, (e, f) => f.Score),
+   new SqlServerBulkUpdateFromQueryOptions
+   {
+      TableName = "ArchiveCustomers",
+      Schema = "archive"
+   });
+
+// PostgreSQL
+// new NpgsqlBulkUpdateFromQueryOptions { TableName = "ArchiveCustomers", Schema = "archive" }
+
+// SQLite
+// new SqliteBulkUpdateFromQueryOptions { TableName = "ArchiveCustomers" }
+```
+
+When `null` (the default), the table name and schema are resolved from the EF Core model metadata.
+
+## Generated SQL by provider
+
+**SQL Server** — uses `UPDATE ... FROM ... INNER JOIN`:
+
+```sql
+UPDATE t
+SET
+   [FirstName] = s.[FirstName], [Score] = s.[Score]
+FROM [Schema].[Customers] AS t
+INNER JOIN (
+  SELECT [p].[Id], [p].[FirstName], [p].[Score]
+  FROM [#TempTable_1] AS [p]
+) AS s ON (t.[Id] = s.[Id])
+;
+```
+
+**PostgreSQL / SQLite** — uses `UPDATE ... FROM ... WHERE`:
+
+```sql
+UPDATE "Schema"."Customers" AS t
+SET
+   "FirstName" = s."FirstName", "Score" = s."Score"
+FROM (
+  SELECT "p"."Id", "p"."FirstName", "p"."Score"
+  FROM "#TempTable_1" AS "p"
+) AS s
+WHERE t."Id" = s."Id"
+;
 ```
 
 # Limitations
