@@ -14,6 +14,7 @@ Allows bulk-update of entities.
   * [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-sql-server)
 * [Bulk Update from Query](#bulk-update-from-query)
   * [Usage](#usage-1)
+  * [Constants, variables, and expressions](#constants-variables-and-expressions)
   * [Composite key join](#composite-key-join)
   * [Table/schema override](#tableschema-override)
   * [Generated SQL by provider](#generated-sql-by-provider)
@@ -208,6 +209,58 @@ var affectedRows = await ctx.Set<Customer>().BulkUpdateAsync(
    f => f.Id,
    builder => builder.Set(e => e.Score, (e, f) => f.Score));
 ```
+
+## Constants, variables, and expressions
+
+Value selectors support constants, captured variables, and arithmetic expressions in addition to source/target property access. Constant values are emitted as SQL parameters (`@__bv_0`, `@__bv_1`, etc.); expressions are translated to SQL with parameters (`@__ev_0`, `@__ev_1`, etc.).
+
+```csharp
+// Set a column to a constant value
+var affectedRows = await ctx.Set<Customer>().BulkUpdateAsync(
+   sourceQuery,
+   e => e.Id,
+   f => f.Id,
+   builder => builder
+      .Set(e => e.Score, (e, f) => 42)              // constant
+      .Set(e => e.FirstName, (e, f) => f.FirstName)); // source property
+
+// Set a column to a captured variable
+var newStatus = "Archived";
+
+var affectedRows = await ctx.Set<Customer>().BulkUpdateAsync(
+   sourceQuery,
+   e => e.Id,
+   f => f.Id,
+   builder => builder
+      .Set(e => e.Status, (e, f) => newStatus)       // captured variable
+      .Set(e => e.Score, (e, f) => f.Score));          // source property
+
+// Arithmetic on source properties
+var affectedRows = await ctx.Set<Customer>().BulkUpdateAsync(
+   sourceQuery,
+   e => e.Id,
+   f => f.Id,
+   builder => builder
+      .Set(e => e.Score, (e, f) => f.Score + 10));    // source + constant
+
+// Mixed target and source arithmetic
+var affectedRows = await ctx.Set<Customer>().BulkUpdateAsync(
+   sourceQuery,
+   e => e.Id,
+   f => f.Id,
+   builder => builder
+      .Set(e => e.Score, (e, f) => e.Score + f.Score));  // target + source
+
+// Complex arithmetic
+var affectedRows = await ctx.Set<Customer>().BulkUpdateAsync(
+   sourceQuery,
+   e => e.Id,
+   f => f.Id,
+   builder => builder
+      .Set(e => e.Score, (e, f) => e.Score + f.Score * 2)); // target + source * 2
+```
+
+> **Note:** Value selectors support property access, `EF.Property` calls, constants, captured variables, and arithmetic operators (`+`, `-`, `*`, `/`, `%`). Method calls on properties (e.g., `f.Name.Length`, `f.Name.ToUpper()`) are **not** supported.
 
 ## Composite key join
 

@@ -13,6 +13,7 @@ Allows bulk-insert of entities.
   * [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-sql-server)
   * [PostgreSQL-specific options](#postgresql-specific-options)
 * [Bulk Insert from Query](#bulk-insert-from-query)
+  * [Constants, variables, and expressions](#constants-variables-and-expressions)
 * [Limitations](#limitations)
 
 ## Enable bulk-insert support
@@ -204,6 +205,40 @@ var affectedRows = await ctx.Set<ArchivedCustomer>().BulkInsertAsync(
         .Map(e => e.Name, f => f.Name)
         .Map(e => e.Email, f => f.Email));
 ```
+
+### Constants, variables, and expressions
+
+Value selectors support constants, captured variables, and arithmetic expressions in addition to source property access. Constant values are emitted as SQL parameters (`@__bv_0`, `@__bv_1`, etc.); expressions are translated to SQL with parameters (`@__ev_0`, `@__ev_1`, etc.).
+
+```csharp
+// Map a column to a constant value
+var affectedRows = await ctx.Set<Customer>().BulkInsertAsync(
+    sourceQuery,
+    builder => builder
+        .Map(e => e.Id, f => f.Id)
+        .Map(e => e.Name, f => f.Name)
+        .Map(e => e.Score, f => 42));             // constant
+
+// Map a column to a captured variable
+var defaultRegion = "EU";
+
+var affectedRows = await ctx.Set<Customer>().BulkInsertAsync(
+    sourceQuery,
+    builder => builder
+        .Map(e => e.Id, f => f.Id)
+        .Map(e => e.Name, f => f.Name)
+        .Map(e => e.Region, f => defaultRegion));  // captured variable
+
+// Arithmetic on source properties
+var affectedRows = await ctx.Set<Customer>().BulkInsertAsync(
+    sourceQuery,
+    builder => builder
+        .Map(e => e.Id, f => f.Id)
+        .Map(e => e.Name, f => f.Name)
+        .Map(e => e.Score, f => f.Score * 2 + 1)); // arithmetic expression
+```
+
+> **Note:** Value selectors support property access, `EF.Property` calls, constants, captured variables, and arithmetic operators (`+`, `-`, `*`, `/`, `%`). Method calls on properties (e.g., `f.Name.Length`, `f.Name.ToUpper()`) are **not** supported.
 
 ### Table and schema override
 
