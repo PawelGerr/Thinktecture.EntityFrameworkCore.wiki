@@ -10,7 +10,7 @@
 * [Window Functions Support (RowNumber, Sum, Average, Min, Max)](Window-Functions-Support-(RowNumber,-Sum,-Average,-Min,-Max))
 * [Nested (virtual) Transactions](Nested-(virtual)-Transactions)
 * [Table Hints](Table-Hints-(SQL-Server))
-* [Queries across multiple databases](Queries-accross-multiple-databases)
+* [Queries across multiple databases](Queries-accross-multiple-databases-(SQL-Server))
 * [Changing default schema at runtime](Changing-default-schema-at-runtime)
 * [If-Exists / If-Not-Exists checks in migrations](If-(Not-)Exists-checks-in-migrations)
 
