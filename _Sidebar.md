@@ -4,6 +4,8 @@
 * [Bulk-Update](Bulk-Update)
 * [Bulk-Upsert (Insert-or-Update)](Bulk-Upsert-(Insert-or-Update))
 * [Truncate Tables](Truncate-Tables)
+  * [Bulk Update from Query](Bulk-Update#bulk-update-from-query)
+  * [Bulk Insert from Query](Bulk-Insert#bulk-insert-from-query)
 
 ## Features
 * [Collection Parameters (temp-tables *light*)](Collection-Parameters-(temp-tables-light))

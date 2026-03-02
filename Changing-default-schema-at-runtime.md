@@ -62,11 +62,18 @@ ServiceCollection services = ...;
 
 services
    .AddDbContext<DemoDbContext>(builder => builder
+          // SQL Server
           .UseSqlServer("conn-string", sqlOptions =>
                                       {
                                          if (schema != null)
                                             sqlOptions.MigrationsHistoryTable("__EFMigrationsHistory", schema);
                                        })
+          // PostgreSQL
+          //.UseNpgsql("conn-string", npgsqlOptions =>
+          //                          {
+          //                             if (schema != null)
+          //                                npgsqlOptions.MigrationsHistoryTable("__EFMigrationsHistory", schema);
+          //                          })
     ...
 ```
 

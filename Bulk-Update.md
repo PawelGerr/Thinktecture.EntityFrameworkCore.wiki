@@ -1,7 +1,7 @@
 Required Nuget Package:  
 [![Thinktecture.EntityFrameworkCore.SqlServer](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.SqlServer.svg?label=Thinktecture.EntityFrameworkCore.SqlServer&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.SqlServer/)  
-[![Thinktecture.EntityFrameworkCore.PostgreSQL](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.PostgreSQL.svg?label=Thinktecture.EntityFrameworkCore.PostgreSQL&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.PostgreSQL/) [EXPERIMENTAL]  
-[![Thinktecture.EntityFrameworkCore.Sqlite](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.Sqlite.svg?label=Thinktecture.EntityFrameworkCore.Sqlite&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.Sqlite/)  
+[![Thinktecture.EntityFrameworkCore.PostgreSQL](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.PostgreSQL.svg?label=Thinktecture.EntityFrameworkCore.PostgreSQL&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.PostgreSQL/) [PREVIEW]
+[![Thinktecture.EntityFrameworkCore.Sqlite](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.Sqlite.svg?label=Thinktecture.EntityFrameworkCore.Sqlite&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.Sqlite/)
 
 Allows bulk-update of entities.
 
@@ -16,6 +16,7 @@ Allows bulk-update of entities.
   * [Usage](#usage-1)
   * [Constants, variables, and expressions](#constants-variables-and-expressions)
   * [Composite key join](#composite-key-join)
+  * [Filtering rows](#filtering-rows)
   * [Table/schema override](#tableschema-override)
   * [Generated SQL by provider](#generated-sql-by-provider)
 * [Limitations](#limitations)
@@ -157,8 +158,8 @@ var options = new SqlServerBulkUpdateOptions
 
 Required NuGet Package (one of):
 [![Thinktecture.EntityFrameworkCore.SqlServer](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.SqlServer.svg?label=Thinktecture.EntityFrameworkCore.SqlServer&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.SqlServer/)  
-[![Thinktecture.EntityFrameworkCore.PostgreSQL](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.PostgreSQL.svg?label=Thinktecture.EntityFrameworkCore.PostgreSQL&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.PostgreSQL/) [EXPERIMENTAL]  
-[![Thinktecture.EntityFrameworkCore.Sqlite](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.Sqlite.svg?label=Thinktecture.EntityFrameworkCore.Sqlite&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.Sqlite/)  
+[![Thinktecture.EntityFrameworkCore.PostgreSQL](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.PostgreSQL.svg?label=Thinktecture.EntityFrameworkCore.PostgreSQL&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.PostgreSQL/) [PREVIEW]
+[![Thinktecture.EntityFrameworkCore.Sqlite](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.Sqlite.svg?label=Thinktecture.EntityFrameworkCore.Sqlite&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.Sqlite/)
 
 Performs a server-side `UPDATE ... FROM` using an `IQueryable<TSource>` as the data source. This avoids materializing data client-side — the source can be a temp table query, a regular `DbSet` query, or any composable LINQ query.
 
@@ -275,6 +276,38 @@ var affectedRows = await ctx.Set<Customer>().BulkUpdateAsync(
 ```
 
 Keys are matched by position (first target key ↔ first source key). The number of target and source keys must be the same.
+
+## Filtering rows
+
+Use the optional `filter` parameter to restrict which target rows are updated.
+The filter can reference both target and source properties:
+
+```csharp
+var affectedRows = await ctx.Set<Customer>().BulkUpdateAsync(
+   sourceQuery,
+   e => e.Id,
+   f => f.Id,
+   builder => builder.Set(e => e.Score, (e, f) => f.Score),
+   filter: (e, f) => e.Score < f.Score);
+```
+
+Generated SQL (SQL Server):
+```sql
+UPDATE t SET [Score] = s.[Score]
+FROM [Customers] AS t
+INNER JOIN (<source>) AS s ON (t.[Id] = s.[Id])
+WHERE t.[Score] < s.[Score];
+```
+
+Generated SQL (PostgreSQL / SQLite):
+```sql
+UPDATE "Customers" AS t SET "Score" = s."Score"
+FROM (<source>) AS s
+WHERE t."Id" = s."Id" AND t."Score" < s."Score";
+```
+
+The filter supports the same expression types as value selectors: property access,
+constants, captured variables, and arithmetic. Method calls are **not** supported.
 
 ## Table/schema override
 

@@ -1,18 +1,21 @@
 Required Nuget Package:  
 [![Thinktecture.EntityFrameworkCore.SqlServer](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.SqlServer.svg?label=Thinktecture.EntityFrameworkCore.SqlServer&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.SqlServer/)  
-[![Thinktecture.EntityFrameworkCore.PostgreSQL](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.PostgreSQL.svg?label=Thinktecture.EntityFrameworkCore.PostgreSQL&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.PostgreSQL/) [EXPERIMENTAL]  
+[![Thinktecture.EntityFrameworkCore.PostgreSQL](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.PostgreSQL.svg?label=Thinktecture.EntityFrameworkCore.PostgreSQL&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.PostgreSQL/) [PREVIEW]  
 [![Thinktecture.EntityFrameworkCore.Sqlite](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.Sqlite.svg?label=Thinktecture.EntityFrameworkCore.Sqlite&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.Sqlite/)  
 
-Allows bulk insert of values and complex objects into temp tables.
+Allows creation and bulk insert of values and complex objects into temp tables.
 
 * [Configuration](#configuration)
 * [Usage](#usage)
+  * [All-in-one: create and insert](#all-in-one-create-and-insert)
+  * [Two-step: create then insert separately](#two-step-create-then-insert-separately)
 * [Bulk Insert Options](#bulk-insert-options)
   * [Temp tables with a subset of properties](#temp-tables-with-a-subset-of-properties)
   * [Primary key creation](#primary-key-creation)
   * [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-sql-server)
   * [Reuse of the temp table within the same connection](#reuse-of-the-temp-table-within-the-same-connection)
   * [Collation handling (PostgreSQL)](#collation-handling-postgresql)
+* [Temp Table Creation Options](#temp-table-creation-options)
 * [Recommendations](#recommendations)
 * [Limitations](#limitations)
 
@@ -85,9 +88,11 @@ public class DemoDbContext : DbContext
 
 # Usage
 
-Use one of the extension methods overloads of `BulkInsertValuesIntoTempTableAsync`/`BulkInsertIntoTempTableAsync` to create a temp table and to insert data into it.
-
 > Remarks: The database connection is opened before creation of a temp table automatically. The connection must stay open the whole time because a temp table becomes inaccessible after the connection is closed.
+
+## All-in-one: create and insert
+
+Use one of the extension methods overloads of `BulkInsertValuesIntoTempTableAsync`/`BulkInsertIntoTempTableAsync` to create a temp table and to insert data into it in a single call.
 
 Bulk insert of value and complex objects into temp tables with default settings:
 
@@ -126,6 +131,88 @@ int insertedCount = tempTable.NumberOfInsertedRows;
 
 > **Remarks**: Closing the connection by disposing the `ITempTableQuery<T>` is a good practice, especially if the lifetime of the `DbContext` is managed manually and not by DI.
 But, if the temp table is being used during a request of an [ASP.NET Core](https://docs.microsoft.com/en-us/aspnet/core/) application then *forgetting* to dispose the temp table is not critical in most cases because the instances of `DbContexts` (and the `DbConntection` inside them) are very short-lived and will be disposed of automatically at the end of the request. After that, the disposed `DbConnection` is added back to internal connection pool and is being *reset* before reuse so the next request don't have access to the temp tables from the previous one.
+
+## Two-step: create then insert separately
+
+Use `CreateTempTableAsync` to create an empty temp table first, and then insert data into it separately using one of the `BulkInsertIntoTempTableAsync`/`BulkInsertValuesIntoTempTableAsync` overloads that accept an `ITempTableReference`. This approach is useful when you need more control over the table lifecycle, for example if you want to insert data in multiple batches.
+
+### Creating an empty temp table
+
+```csharp
+// Generic overload (recommended)
+var options = new TempTableCreationOptions();
+await using var tempTable = await ctx.CreateTempTableAsync<Customer>(options);
+
+string tableName = tempTable.Name; // the actual name of the temp table in the database
+```
+
+The returned object `tempTable` is of type `ITempTableReference`. Like `ITempTableQuery<T>`, it implements `IAsyncDisposable/IDisposable` to drop the temp table and close the previously opened connection on dispose. However, unlike `ITempTableQuery<T>`, it does **not** provide a `Query` or `NumberOfInsertedRows` property.
+
+Use the corresponding provider-specific options for provider-specific settings:
+
+```csharp
+// SQL Server: adds "COLLATE database_default" to string columns
+var options = new SqlServerTempTableCreationOptions
+{
+   UseDefaultDatabaseCollation = true
+};
+
+await using var tempTable = await ctx.CreateTempTableAsync<Customer>(options);
+```
+
+```csharp
+// PostgreSQL: collation handling
+var options = new NpgsqlTempTableCreationOptions
+{
+   SplitCollationComponents = false
+};
+
+await using var tempTable = await ctx.CreateTempTableAsync<Customer>(options);
+```
+
+```csharp
+// SQLite: uses the base TempTableCreationOptions
+var options = new TempTableCreationOptions();
+
+await using var tempTable = await ctx.CreateTempTableAsync<Customer>(options);
+```
+
+### Creating a temp table with a subset of columns
+
+Use `PropertiesToInclude` to create a temp table containing only specific columns:
+
+```csharp
+var options = new TempTableCreationOptions
+{
+   PropertiesToInclude = IEntityPropertiesProvider.Include<Customer>(c => new { c.Id, c.FirstName })
+};
+
+await using var tempTable = await ctx.CreateTempTableAsync<Customer>(options);
+```
+
+### Inserting data into an existing temp table
+
+Once you have an `ITempTableReference`, use the overloads that accept a `tempTable` parameter to insert data:
+
+```csharp
+var options = new TempTableCreationOptions();
+await using var tempTable = await ctx.CreateTempTableAsync<Customer>(options);
+
+// Insert data (returns Task, not ITempTableQuery<T>)
+List<Customer> batch1 = ...;
+await ctx.BulkInsertIntoTempTableAsync(batch1, tempTable);
+
+// Insert more data into the same temp table
+List<Customer> batch2 = ...;
+await ctx.BulkInsertIntoTempTableAsync(batch2, tempTable);
+
+// For values (primitives / tuples)
+List<Guid> ids = ...;
+await using var valueTable = await ctx.CreateTempTableAsync<TempTable<Guid>>(new TempTableCreationOptions());
+await ctx.BulkInsertValuesIntoTempTableAsync(ids, valueTable);
+```
+
+> **Remarks**: The overloads that insert into an existing temp table return `Task` (not `Task<ITempTableQuery<T>>`), since the table already exists and the caller already holds a reference to it.
 
 # Bulk Insert Options
 
@@ -279,6 +366,23 @@ var updateOptions = new NpgsqlBulkUpdateOptions
 
 await ctx.BulkUpdateAsync(entities, updateOptions);
 ```
+
+# Temp Table Creation Options
+
+When using `CreateTempTableAsync` (the two-step approach), use `ITempTableCreationOptions` / `TempTableCreationOptions` to configure how the temp table is created. These options are separate from `ITempTableBulkInsertOptions`, which combines both creation and insertion settings for the all-in-one approach.
+
+| Property | Default | Description |
+|----------|---------|-------------|
+| `TruncateTableIfExists` | `false` | Truncates/drops the temp table if it exists already. If `false`, no EXISTS check is performed (the table is assumed to be new). |
+| `TableNameProvider` | `ReusingTempTableNameProvider` | Controls temp table naming. Use `DefaultTempTableNameProvider` for unique (GUID-based) names. |
+| `PrimaryKeyCreation` | `EntityTypeConfiguration` | Controls whether and how a primary key is created. See [Primary key creation](#primary-key-creation). |
+| `PropertiesToInclude` | `null` (all properties) | Create the temp table with only a subset of the entity's columns. |
+| `DropTableOnDispose` | `true` | Whether to drop the temp table when the returned `ITempTableReference` is disposed. |
+
+Provider-specific additions:
+
+* **SQL Server** (`SqlServerTempTableCreationOptions`): `UseDefaultDatabaseCollation` — adds `COLLATE database_default` to string columns.
+* **PostgreSQL** (`NpgsqlTempTableCreationOptions`): `SplitCollationComponents` — controls collation string escaping (see [Collation handling](#collation-handling-postgresql)).
 
 # Recommendations
 
