@@ -5,6 +5,8 @@ Required Nuget Package:
 
 Adds support for `TRUNCATE TABLE`.
 
+> **Looking for conditional bulk delete?** EF Core natively supports deleting entities matching a condition via [`ExecuteDeleteAsync()`](https://learn.microsoft.com/en-us/ef/core/saving/execute-insert-update-delete). `TRUNCATE TABLE` removes *all* rows from a table without conditions.
+
 # Configuration
 
 Add support for truncating tables.

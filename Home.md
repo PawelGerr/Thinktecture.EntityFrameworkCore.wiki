@@ -31,6 +31,8 @@ These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/
 * [Bulk Update from Query](Bulk-Update#bulk-update-from-query) (SQL Server, PostgreSQL, SQLite)
 * [Bulk Insert from Query](Bulk-Insert#bulk-insert-from-query) (SQL Server, PostgreSQL, SQLite)
 
+> **Bulk Delete**: EF Core natively supports bulk delete via [`ExecuteDeleteAsync()`](https://learn.microsoft.com/en-us/ef/core/saving/execute-insert-update-delete). No additional library is needed for this operation.
+
 ## Features
 * [Collection Parameters (temp-tables *light*)](Collection-Parameters-(temp-tables-light)) (SQL Server, PostgreSQL)
 * [Window Functions Support (RowNumber, Sum, Average, Min, Max)](Window-Functions-Support-(RowNumber,-Sum,-Average,-Min,-Max)) (SQL Server, PostgreSQL, SQLite*)
