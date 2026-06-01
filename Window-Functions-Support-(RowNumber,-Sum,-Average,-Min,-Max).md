@@ -9,6 +9,7 @@ Enables the usage of window functions in Entity Framework Core queries.
 | Function | SQL Server | PostgreSQL | SQLite |
 |----------|-----------|-----------|--------|
 | `ROW_NUMBER` | Yes | Yes | Yes |
+| `NTILE` | Yes | Yes | Yes |
 | `SUM` | Yes | Yes | No |
 | `AVG` | Yes | Yes | No |
 | `MIN` | Yes | Yes | No |
@@ -98,7 +99,35 @@ DbContext.OrderItems.Select(o => new
 
 > Supports up to 16 PARTITION BY columns.
 
-### 2.3 Functions `Sum`, `Average`, `Min` and `Max` with and without `ORDER BY`
+### 2.3 NTILE bucketing
+
+Available on **SQL Server**, **PostgreSQL**, and **SQLite**.
+
+`NTILE(n)` distributes ordered rows across `n` buckets and returns the bucket number (`int`) for each row.
+
+```csharp
+// SQL Server: NTILE([n]) OVER (ORDER BY [o].[Price])
+DbContext.OrderItems.Select(o => new
+                     {
+                        Bucket = EF.Functions.NTile(4, EF.Functions.OrderBy(o.Price))
+                     })
+
+// with PARTITION BY
+DbContext.OrderItems.Select(o => new
+                     {
+                        Bucket = EF.Functions.NTile(4, o.ProductId, EF.Functions.OrderBy(o.Price))
+                     })
+```
+
+The bucket count can be a constant or a captured variable; it is emitted as a SQL parameter.
+
+> **SQL Server** requires `ORDER BY` (per T-SQL spec) — the API enforces this; every overload takes a `WindowFunctionOrderByClause` as the last argument.
+>
+> **PostgreSQL** and **SQLite** allow omitting `ORDER BY` — overloads exist with and without it.
+>
+> Up to 5 PARTITION BY columns are supported.
+
+### 2.4 Functions `Sum`, `Average`, `Min` and `Max` with and without `ORDER BY`
 
 Available on **SQL Server** and **PostgreSQL**.
 
