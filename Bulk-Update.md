@@ -213,7 +213,7 @@ var affectedRows = await ctx.Set<Customer>().BulkUpdateAsync(
 
 ## Constants, variables, and expressions
 
-Value selectors support constants, captured variables, and arithmetic expressions in addition to source/target property access. Constant values are emitted as SQL parameters (`@__bv_0`, `@__bv_1`, etc.); expressions are translated to SQL with parameters (`@__ev_0`, `@__ev_1`, etc.).
+Value selectors support constants, captured variables, static members (e.g. smart-enum values like `Status.Published`), and arithmetic expressions in addition to source/target property access. Constant values are emitted as SQL parameters (`@__bv_0`, `@__bv_1`, etc.); expressions are translated to SQL with parameters (`@__ev_0`, `@__ev_1`, etc.). Values of types with a value converter on the target property (e.g. smart enums) are converted using that converter.
 
 ```csharp
 // Set a column to a constant value
@@ -261,7 +261,7 @@ var affectedRows = await ctx.Set<Customer>().BulkUpdateAsync(
       .Set(e => e.Score, (e, f) => e.Score + f.Score * 2)); // target + source * 2
 ```
 
-> **Note:** Value selectors support property access, `EF.Property` calls, constants, captured variables, and arithmetic operators (`+`, `-`, `*`, `/`, `%`). Method calls on properties (e.g., `f.Name.Length`, `f.Name.ToUpper()`) are **not** supported.
+> **Note:** Value selectors support property access, `EF.Property` calls, constants, captured variables, static members, and arithmetic operators (`+`, `-`, `*`, `/`, `%`). Method calls on properties (e.g., `f.Name.Length`, `f.Name.ToUpper()`) are **not** supported. Static members are evaluated once at translation time, except members EF Core translates server-side (e.g. `DateTime.Now`).
 
 ## Composite key join
 
