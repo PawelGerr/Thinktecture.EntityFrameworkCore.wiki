@@ -27,3 +27,6 @@
 ## Extensibility
 * [Adding custom IRelationalTypeMappingSourcePlugin](Adding-custom-IRelationalTypeMappingSourcePlugin)
 * [Adding custom IEvaluatableExpressionFilter](Adding-custom-IEvaluatableExpressionFilter)
+
+## AI Coding Assistants
+* [AI Coding Assistants (Skill, Context7)](AI-Coding-Assistants)
