@@ -98,7 +98,7 @@ Use `ArrangeDbContext`, `ActDbContext` and/or `AssertDbContext` in your tests.
                             .Select(e => new
                                          {
                                             e.Name,
-                                            RowNumber = EF.Functions.RowNumber(e.Name)
+                                            RowNumber = EF.Functions.RowNumber(EF.Functions.OrderBy(e.Name))
                                          })
                             .ToList();
 
@@ -149,7 +149,7 @@ Use `ArrangeDbContext`, `ActDbContext` and/or `AssertDbContext` in your tests.
                             .Select(e => new
                                          {
                                             e.Name,
-                                            RowNumber = EF.Functions.RowNumber(e.Name)
+                                            RowNumber = EF.Functions.RowNumber(EF.Functions.OrderBy(e.Name))
                                          })
                             .ToList();
 

@@ -208,7 +208,7 @@ var affectedRows = await ctx.Set<ArchivedCustomer>().BulkInsertAsync(
 
 ### Constants, variables, and expressions
 
-Value selectors support constants, captured variables, static members (e.g. smart-enum values like `Status.Published`), and arithmetic expressions in addition to source property access. Constant values are emitted as SQL parameters (`@__bv_0`, `@__bv_1`, etc.); expressions are translated to SQL with parameters (`@__ev_0`, `@__ev_1`, etc.). Values of types with a value converter on the target property (e.g. smart enums) are converted using that converter.
+Value selectors support constants, captured variables, static members (e.g. smart-enum values like `Status.Published`), and arithmetic expressions in addition to source property access. Constant values are emitted as auto-generated SQL parameters (named `__insert_const_0`, `__insert_const_1`, etc.); more complex expressions are translated to SQL by EF Core. Values of types with a value converter on the target property (e.g. smart enums) are converted using that converter.
 
 ```csharp
 // Map a column to a constant value
@@ -238,7 +238,7 @@ var affectedRows = await ctx.Set<Customer>().BulkInsertAsync(
         .Map(e => e.Score, f => f.Score * 2 + 1)); // arithmetic expression
 ```
 
-> **Note:** Value selectors support property access, `EF.Property` calls, constants, captured variables, static members, and arithmetic operators (`+`, `-`, `*`, `/`, `%`). Method calls on properties (e.g., `f.Name.Length`, `f.Name.ToUpper()`) are **not** supported. Static members are evaluated once at translation time, except members EF Core translates server-side (e.g. `DateTime.Now`).
+> **Note:** Value selectors support property access, `EF.Property` calls, constants, captured variables, static members, arithmetic operators (`+`, `-`, `*`, `/`, `%`), and any expression EF Core can translate to SQL — including server-translatable method calls such as `f.Name.ToUpper()` or `f.Name.Substring(0, 3)`. Only client-only expressions that EF Core cannot translate to SQL are **not** supported. Static members are evaluated once at translation time, except members EF Core translates server-side (e.g. `DateTime.Now`).
 
 ### Table and schema override
 

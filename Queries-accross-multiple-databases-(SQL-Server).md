@@ -14,5 +14,5 @@ Implement the interfaces `ITenantDatabaseProviderFactory` and `ITenantDatabasePr
 var services = new ServiceCollection() 
                        .AddDbContext<DemoDbContext>(builder => builder
                                .UseSqlServer("conn-string", 
-                                             options => options.AddTenantDatabaseSupport<DemoTenantDatabaseProviderFactory>());
+                                             options => options.AddTenantDatabaseSupport<DemoTenantDatabaseProviderFactory>()));
 ```

@@ -26,7 +26,7 @@ var services = new ServiceCollection()
                                // or PostgreSQL
                                //.UseNpgsql("conn-string",
                                //           options => options.AddWindowFunctionsSupport())
-                               // or SQLite (RowNumber only)
+                               // or SQLite (RowNumber and NTile)
                                //.UseSqlite("conn-string",
                                //           options => options.AddWindowFunctionsSupport())
 ```
@@ -85,7 +85,7 @@ DbContext.OrderItems.Select(o => new
                      {
                         RowNumber = EF.Functions.RowNumber(o.ProductId,
                                                            EF.Functions.OrderBy(o.OrderId)
-                                                                       .ThenBy(e.Count))
+                                                                       .ThenBy(o.Count))
                       })
 
 // partition by "ProductId" and "OrderId"
@@ -103,7 +103,7 @@ DbContext.OrderItems.Select(o => new
 
 Available on **SQL Server**, **PostgreSQL**, and **SQLite**.
 
-`NTILE(n)` distributes ordered rows across `n` buckets and returns the bucket number (`int`) for each row.
+`NTILE(n)` distributes ordered rows across `n` buckets and returns the bucket number for each row. The return type is **provider-specific**: **SQL Server** returns `long` (T-SQL `NTILE` yields `bigint`), while **PostgreSQL** and **SQLite** return `int`. Make sure the receiving DTO property uses the matching type.
 
 ```csharp
 // SQL Server: NTILE([n]) OVER (ORDER BY [o].[Price])
@@ -135,14 +135,14 @@ The first parameter is a column or mathematical expression to aggregate. Afterwa
 As the last (optional) parameter we can define an `ORDER BY` clause.
 
 ```csharp
-OrderItems.OrderItems.Select(e => new
+DbContext.OrderItems.Select(e => new
                      {
                         // SUM([o].[Count] * 2) OVER (PARTITION BY [o].[Name]) AS [Sum]
                         Sum = EF.Functions.Sum(e.Count * 2,
                                                e.Name)
                      })
 
-OrderItems.OrderItems.Select(e => new
+DbContext.OrderItems.Select(e => new
                      {
                         // SUM([o].[Count] * 2) OVER (PARTITION BY [o].[Name] ORDER BY [o].[Id])
                         Sum = EF.Functions.Sum(e.Count * 2,

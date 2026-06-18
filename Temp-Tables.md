@@ -55,6 +55,21 @@ Before using a temp table with EF Core, we have to *introduce* it to our `DbCont
 
 The temp-table entities are "keyless" by default, i.e. they have no primary key.
 
+To get a keyed temp table (e.g. so the database can use the key when joining against it), pass `isKeyless: false`. The built-in `ConfigureTempTable<...>` overloads then automatically create a primary key over `Column1` (and `Column2` for the two-column overload), configured as `ValueGeneratedNever()`:
+
+```csharp
+modelBuilder.ConfigureTempTable<Guid>(isKeyless: false);          // PK on Column1
+modelBuilder.ConfigureTempTable<Guid, Guid>(isKeyless: false);    // composite PK on Column1, Column2
+
+// combine with further configuration:
+modelBuilder.ConfigureTempTable<decimal>(isKeyless: false, builder =>
+                                     {
+                                        builder.Property(e => e.Column1).HasPrecision(10, 5);
+                                     });
+```
+
+For custom temp-table types, `ConfigureTempTableEntity<MyTempTable>(isKeyless: false)` removes the keyless marker but does **not** infer a key for you — define it yourself via the `buildAction` (e.g. `builder.HasKey(e => e.Id)`).
+
 ```csharp
 public class DemoDbContext : DbContext
 {
@@ -388,6 +403,8 @@ Provider-specific additions:
 
 * Use keyless entities for temp tables, otherwise EF enables change tracking. To prevent unexpected behavior, the temp table query (i.e. `IQueryable<T>`) will come with `AsNoTracking()`.
 * Use new classes specifically made for temp tables instead of (re)using the real entities.
+
+For broader guidance on how temp tables and the other bulk features interact with the change tracker, see [DbContext Lifetime and Change-Tracking](DbContext-Lifetime-and-Change-Tracking#temp-tables-and-change-tracking).
 
 # Limitations
 

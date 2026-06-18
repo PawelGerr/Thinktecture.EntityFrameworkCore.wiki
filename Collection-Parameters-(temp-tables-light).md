@@ -29,6 +29,23 @@ var services = new ServiceCollection()
                                //                          })
 ```
 
+`AddCollectionParameterSupport` (same signature on SQL Server and PostgreSQL) accepts a few optional arguments:
+
+```csharp
+AddCollectionParameterSupport(
+   JsonSerializerOptions? jsonSerializerOptions = null,         // custom JSON serialization options
+   bool addCollectionParameterSupport = true,                  // set to false to disable the feature
+   bool configureCollectionParametersForPrimitiveTypes = true, // auto-register primitives (int, Guid, string, ...)
+   bool useDeferredSerialization = false)                      // see below
+```
+
+| Parameter | Default | Effect |
+|---|---|---|
+| `jsonSerializerOptions` | `null` | Custom `System.Text.Json` options used to serialize the collection. |
+| `addCollectionParameterSupport` | `true` | Enables/disables the feature. |
+| `configureCollectionParametersForPrimitiveTypes` | `true` | When `true`, primitive types (`int`, `Guid`, `bool`, `decimal`, `string`, ...) are registered automatically. |
+| `useDeferredSerialization` | `false` | When `false`, the collection is serialized **when the parameter is created** (i.e. in `CreateScalarCollectionParameter`/`CreateComplexCollectionParameter`). When `true`, serialization is deferred **until the query is executed**. |
+
 ## Introduce Types to be convertible
 
 The types have to be introduced to EF before using them.
@@ -81,6 +98,11 @@ IQueryable<Guid> customerIdsQuery = ctx.CreateScalarCollectionParameter(customer
 // Use the "IQueryable<Guid>" as you need to
 var customers = await ctx.Customers.Where(c => customerIdsQuery.Contains(c.Id)).ToListAsync();
 ```
+
+> Both `CreateScalarCollectionParameter` and `CreateComplexCollectionParameter` take an optional `applyDistinct` parameter (default `true`), which applies `DISTINCT` on the provided values. Keeping it `true` is **highly recommended** — duplicate-free input produces better execution plans. Set it to `false` only if you need duplicates preserved:
+> ```csharp
+> ctx.CreateScalarCollectionParameter(customerIds, applyDistinct: false);
+> ```
 
 An example with a collection of complex objects having 2 properties.
 

@@ -213,7 +213,7 @@ var affectedRows = await ctx.Set<Customer>().BulkUpdateAsync(
 
 ## Constants, variables, and expressions
 
-Value selectors support constants, captured variables, static members (e.g. smart-enum values like `Status.Published`), and arithmetic expressions in addition to source/target property access. Constant values are emitted as SQL parameters (`@__bv_0`, `@__bv_1`, etc.); expressions are translated to SQL with parameters (`@__ev_0`, `@__ev_1`, etc.). Values of types with a value converter on the target property (e.g. smart enums) are converted using that converter.
+Value selectors support constants, captured variables, static members (e.g. smart-enum values like `Status.Published`), and arithmetic expressions in addition to source/target property access. Constant values are emitted as auto-generated SQL parameters and more complex expressions are translated to SQL by EF Core (the exact parameter names are assigned by EF Core). Values of types with a value converter on the target property (e.g. smart enums) are converted using that converter.
 
 ```csharp
 // Set a column to a constant value
@@ -261,7 +261,7 @@ var affectedRows = await ctx.Set<Customer>().BulkUpdateAsync(
       .Set(e => e.Score, (e, f) => e.Score + f.Score * 2)); // target + source * 2
 ```
 
-> **Note:** Value selectors support property access, `EF.Property` calls, constants, captured variables, static members, and arithmetic operators (`+`, `-`, `*`, `/`, `%`). Method calls on properties (e.g., `f.Name.Length`, `f.Name.ToUpper()`) are **not** supported. Static members are evaluated once at translation time, except members EF Core translates server-side (e.g. `DateTime.Now`).
+> **Note:** Value selectors support property access, `EF.Property` calls, constants, captured variables, static members, arithmetic operators (`+`, `-`, `*`, `/`, `%`), and any expression EF Core can translate to SQL — including server-translatable method calls such as `f.Name.ToUpper()` or `f.Name.Substring(0, 3)`. Only client-only expressions that EF Core cannot translate to SQL are **not** supported. Static members are evaluated once at translation time, except members EF Core translates server-side (e.g. `DateTime.Now`).
 
 ## Composite key join
 
@@ -307,7 +307,9 @@ WHERE t."Id" = s."Id" AND t."Score" < s."Score";
 ```
 
 The filter supports the same expression types as value selectors: property access,
-constants, captured variables, and arithmetic. Method calls are **not** supported.
+constants, captured variables, arithmetic, and any expression EF Core can translate
+to SQL — including server-translatable method calls such as `f.Name.Contains("...")`.
+Only client-only expressions that EF Core cannot translate are **not** supported.
 
 ## Table/schema override
 

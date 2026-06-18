@@ -5,7 +5,7 @@ Required Nuget Package:
 Enables calling `BeginTransaction` multiple times. On first call a database transaction is started, this transaction is considered to be a *root translation*. All further calls to `BeginTransation` are creating *virtual child transactions*. **If and only if** all transactions are completed by calling the method `Commit` then the underlying database transaction is going to be committed as well. In all other cases the database transaction is going to be rolled back if the *root transaction* is completed (i.e. committed/rolled back/disposed).
 If `BeginTransaction` is called with an `IsolationLevel` to create a *child transaction* then the provided level is checked for compatibility with the level of the *root transaction*.
 
-> On **PostgreSQL**, nested transactions are implemented using `SAVEPOINT` internally, providing true nested transactional semantics.
+> On **all providers** (SQL Server, PostgreSQL, SQLite) child transactions are *virtual*: they are tracked in-memory only and are **not** mapped to database `SAVEPOINT`s. Just the *root transaction* maps to a real database transaction, so a child cannot be independently rolled back at the database level — completing any child with anything other than `Commit` causes the whole root transaction to be rolled back. If you need true partial rollback, use EF Core's manual savepoint API (`CreateSavepoint`/`RollbackToSavepoint`) explicitly.
 
 # Usage
 ## 1. Activate the support for nested transactions

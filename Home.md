@@ -38,11 +38,11 @@ These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/
 * [Window Functions Support (RowNumber, Sum, Average, Min, Max)](Window-Functions-Support-(RowNumber,-Sum,-Average,-Min,-Max)) (SQL Server, PostgreSQL, SQLite*)
 * [Nested (virtual) Transactions](Nested-(virtual)-Transactions)
 * [Table Hints](Table-Hints-(SQL-Server)) (SQL Server)
-* [Queries across multiple databases](Queries-accross-multiple-databases) (SQL Server)
+* [Queries across multiple databases](Queries-accross-multiple-databases-(SQL-Server)) (SQL Server)
 * [Changing default schema at runtime](Changing-default-schema-at-runtime)
 * [If-Exists / If-Not-Exists checks in migrations](If-(Not-)Exists-checks-in-migrations) (SQL Server, PostgreSQL)
 
-> \* SQLite supports RowNumber only; Sum, Average, Min, Max are available on SQL Server and PostgreSQL.
+> \* SQLite supports RowNumber and NTile; Sum, Average, Min, Max are available on SQL Server and PostgreSQL.
 
 ## Convenience
 * [Migrations: include-columns](Migrations-Include-columns) (SQL Server, PostgreSQL)

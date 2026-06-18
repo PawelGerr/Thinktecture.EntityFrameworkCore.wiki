@@ -3,18 +3,20 @@ Required Nuget Package:
 
 Changes the default schema of the `DbContext` and its `Migrations` at runtime. Works with all supported providers (SQL Server, PostgreSQL, SQLite).
 
+> Note: SQLite has no concept of schemas, so the components are wired up but the feature has no practical effect there. It is meaningful on SQL Server and PostgreSQL.
+
 # Usage
 
 ## 1. Implement `IDbDefaultSchema`
 
-The `DbContext` has to implement the interface `IDbDefaultSchema`. The interface provides a new property `Schema` of type `string`.
+The `DbContext` has to implement the interface `IDbDefaultSchema`. The interface provides a new property `Schema` of type `string?` (nullable; `null` means the provider default schema, e.g. `dbo`/`public`).
 
 ``` csharp
 public class DemoDbContext : DbContext, IDbDefaultSchema
 {
-   public string Schema { get; }
+   public string? Schema { get; }
 
-   public DemoDbContext(DbContextOptions<DemoDbContext> options, IDbDefaultSchema schema = null)
+   public DemoDbContext(DbContextOptions<DemoDbContext> options, IDbDefaultSchema? schema = null)
       : base(options)
    {
       Schema = schema?.Schema;

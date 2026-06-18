@@ -56,4 +56,16 @@ migrationBuilder.CreateIndex("IX_OrderItems_ProductId", "OrderItems", "ProductId
 
 On **SQL Server**, the implementation of `IMigrationsSqlGenerator` will be replaced by `ThinktectureSqlServerMigrationsSqlGenerator` (derives from `SqlServerMigrationsSqlGenerator`).
 
-On **PostgreSQL**, the implementation uses `ThinktectureNpgsqlMigrationsSqlGenerator` (derives from `NpgsqlMigrationsSqlGenerator`) and leverages PostgreSQL's native `IF EXISTS` / `IF NOT EXISTS` syntax.
+On **PostgreSQL**, the implementation uses `ThinktectureNpgsqlMigrationsSqlGenerator` (derives from `NpgsqlMigrationsSqlGenerator`). Because PostgreSQL does not offer `IF [NOT] EXISTS` for every DDL operation (e.g. `ADD CONSTRAINT`), each operation is wrapped in a PL/pgSQL block that performs an explicit catalog existence check before running the DDL, e.g.:
+
+```sql
+DO $$
+BEGIN
+   IF NOT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'Products') THEN
+      CREATE TABLE ...;
+   END IF;
+END
+$$;
+```
+
+The checks query `information_schema.tables`, `information_schema.columns`, `information_schema.table_constraints`, and `pg_indexes` depending on the operation.
