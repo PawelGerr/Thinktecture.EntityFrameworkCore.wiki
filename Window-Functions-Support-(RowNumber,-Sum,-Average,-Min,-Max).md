@@ -151,6 +151,14 @@ DbContext.OrderItems.Select(e => new
                      })
 ```
 
+> **PostgreSQL note (`Guid`/`uuid` columns):** PostgreSQL has no native `max(uuid)`/`min(uuid)`
+> aggregate. The provider handles this transparently — **both** the windowed `Min`/`Max`
+> (`EF.Functions.Min`/`Max`) **and** the regular `GroupBy().Min`/`Max` over a `Guid`-mapped `uuid`
+> column are rewritten to `min(col::text)::uuid` / `max(col::text)::uuid` (text ordering of canonical
+> uuid strings matches uuid byte ordering, so the result is identical). No configuration or workaround
+> is required. **SQL Server** (`uniqueidentifier`) and **SQLite** (`Guid` as text/blob) support
+> `Min`/`Max` over `Guid` natively and are unaffected.
+
 # Examples
 
 ## [RowNumber] Fetch correct translation according to specific priority
