@@ -10,6 +10,7 @@
 ## Features
 * [Collection Parameters (temp-tables *light*)](Collection-Parameters-(temp-tables-light))
 * [Window Functions Support (RowNumber, Sum, Average, Min, Max)](Window-Functions-Support-(RowNumber,-Sum,-Average,-Min,-Max))
+* [Bitwise Aggregates (PostgreSQL)](Bitwise-Aggregates-(PostgreSQL))
 * [Nested (virtual) Transactions](Nested-(virtual)-Transactions)
 * [Table Hints](Table-Hints-(SQL-Server))
 * [Queries across multiple databases](Queries-accross-multiple-databases-(SQL-Server))
