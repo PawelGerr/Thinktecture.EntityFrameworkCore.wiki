@@ -9,7 +9,7 @@ Allows bulk-insert of entities.
 * [Usage](#usage)
 * [Bulk Insert Options](#bulk-insert-options)
   * [Insert subset of properties only](#insert-subset-of-properties-only)
-  * [Table and schema override](#table-and-schema-override)
+  * [Table override](#table-override)
   * [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-sql-server)
   * [PostgreSQL-specific options](#postgresql-specific-options)
 * [Bulk Insert from Query](#bulk-insert-from-query)
@@ -82,35 +82,75 @@ var options = new SqlServerBulkInsertOptions
 await ctx.BulkInsertAsync(customersToInsert, options);
 ```
 
-## Table and schema override
+## Table override
 
-By default, the target table name and schema are resolved from the EF Core model metadata. You can override them per-operation via options. When `null` (the default), the model-based resolution is used.
+By default, the target table name and schema are resolved from the EF Core model. `TableNameProvider` overrides them per operation. The provider is called for the root entity type and for every owned entity type that is mapped to a separate table and takes part in the operation, nested owned types included.
+
+Use `IBulkOperationTableNameProvider.ForRootEntity(tableName, schema)` when the entity has no owned types in separate tables:
 
 ```csharp
 // SQL Server
 var options = new SqlServerBulkInsertOptions
 {
-   TableName = "ArchiveCustomers",
-   Schema = "archive"
+   TableNameProvider = IBulkOperationTableNameProvider.ForRootEntity("ArchiveCustomers", "archive")
 };
 
 // PostgreSQL
 var options = new NpgsqlBulkInsertOptions
 {
-   TableName = "ArchiveCustomers",
-   Schema = "archive"
+   TableNameProvider = IBulkOperationTableNameProvider.ForRootEntity("ArchiveCustomers", "archive")
 };
 
 // SQLite
 var options = new SqliteBulkInsertOptions
 {
-   TableName = "ArchiveCustomers"
+   TableNameProvider = IBulkOperationTableNameProvider.ForRootEntity("ArchiveCustomers")
 };
 
 await ctx.BulkInsertAsync(customersToInsert, options);
 ```
 
+`schema == null` means that no schema is emitted, so the database uses its default schema. It does not mean the schema of the EF Core model. `IBulkOperationTableNameProvider.Default` resolves the table name and the schema from the EF Core model. `TableNameProvider` defaults to this provider.
+
 > **Note:** Column resolution still uses the EF Core model. The target table must have compatible columns.
+
+### Owned types in separate tables
+
+Owned types that are mapped to their own table (`OwnsOne(...).ToTable(...)`, `OwnsMany(...)`) are written to separate tables. `ForRootEntity` throws an `InvalidOperationException` when the operation reaches such an owned type. Rows of the root table may already be written at that point. Use `IBulkOperationTableNameProvider.Create` or implement `IBulkOperationTableNameProvider` to redirect the tables of the entity and of its owned types.
+
+`Create` builds a provider from a delegate. The delegate is called for the root entity type and for every owned entity type that is mapped to a separate table. This example appends `_Archive` to the table name of the model:
+
+```csharp
+var options = new SqlServerBulkInsertOptions { TableNameProvider = IBulkOperationTableNameProvider.Create(t => new BulkOperationTableName(IBulkOperationTableNameProvider.Default.GetTableName(t).Name + "_Archive")) };
+await ctx.BulkInsertAsync(customersToInsert, options);
+```
+
+The example emits no schema. Pass `t.GetSchema()` as the second argument of `BulkOperationTableName` to keep the schema of the model.
+
+Implement the interface when the rule needs more than one expression:
+
+```csharp
+public sealed class ArchiveTableNameProvider : IBulkOperationTableNameProvider
+{
+   public BulkOperationTableName GetTableName(IEntityType entityType)
+   {
+      // The root entity type has no ownership. Owned entity types are distinct per navigation,
+      // even when two navigations use the same CLR type, so distinguish them by the owning navigation
+      // (or by entityType.Name), never by entityType.ClrType.
+      var ownership = entityType.FindOwnership();
+      var tableName = ownership is null ? "ArchiveCustomers" : "ArchiveCustomers_" + ownership.PrincipalToDependent!.Name;
+
+      // Schema == null means "no schema" (database default). Use entityType.GetSchema() to keep the schema of the model.
+      return new BulkOperationTableName(tableName, "archive");
+   }
+}
+
+var options = new SqlServerBulkInsertOptions { TableNameProvider = new ArchiveTableNameProvider() };
+await ctx.BulkInsertAsync(customersToInsert, options);
+```
+
+* The options `TableName` and `Schema` are obsolete. They override the table of the root entity only, and a part that is `null` keeps the value of the EF Core model. They throw when the operation reaches an owned type in a separate table. Setting `TableName` or `Schema` replaces `TableNameProvider`, and setting `TableNameProvider` clears `TableName` and `Schema`. The last assignment wins. When you replace `TableName = "X"` by `ForRootEntity("X")`, pass the schema explicitly if the EF Core model uses a schema that is not the default schema of the database.
+* The library does not wrap the writes of the root table and of the owned tables in a transaction. If the operation fails at an owned table after the root rows were written, the root rows stay in the table unless the caller started a transaction (`ctx.Database.BeginTransactionAsync()`). SQLite starts a transaction for performance when none is active, but callers should not rely on it for atomicity.
 
 ## Typical SqlBulkCopy options (SQL Server)
 
@@ -240,31 +280,31 @@ var affectedRows = await ctx.Set<Customer>().BulkInsertAsync(
 
 > **Note:** Value selectors support property access, `EF.Property` calls, constants, captured variables, static members, arithmetic operators (`+`, `-`, `*`, `/`, `%`), and any expression EF Core can translate to SQL — including server-translatable method calls such as `f.Name.ToUpper()` or `f.Name.Substring(0, 3)`. Only client-only expressions that EF Core cannot translate to SQL are **not** supported. Static members are evaluated once at translation time, except members EF Core translates server-side (e.g. `DateTime.Now`).
 
-### Table and schema override
+### Table override
 
 ```csharp
 // SQL Server
 var options = new SqlServerBulkInsertFromQueryOptions
 {
-    TableName = "ArchiveCustomers",
-    Schema = "archive"
+    TableNameProvider = IBulkOperationTableNameProvider.ForRootEntity("ArchiveCustomers", "archive")
 };
 
 // PostgreSQL
 var options = new NpgsqlBulkInsertFromQueryOptions
 {
-    TableName = "ArchiveCustomers",
-    Schema = "archive"
+    TableNameProvider = IBulkOperationTableNameProvider.ForRootEntity("ArchiveCustomers", "archive")
 };
 
 // SQLite
 var options = new SqliteBulkInsertFromQueryOptions
 {
-    TableName = "ArchiveCustomers"
+    TableNameProvider = IBulkOperationTableNameProvider.ForRootEntity("ArchiveCustomers")
 };
 
 await ctx.Set<Customer>().BulkInsertAsync(sourceQuery, mapBuilder, options);
 ```
+
+The provider is called for the target entity type only. `schema == null` means that no schema is emitted, so the database uses its default schema. The options `TableName` and `Schema` are obsolete, see [Table override](#table-override).
 
 ### Generated SQL
 

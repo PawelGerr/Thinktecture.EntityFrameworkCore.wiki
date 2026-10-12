@@ -9,7 +9,7 @@ Allows bulk-upsert of entities.
 * [Usage](#usage)
 * [Bulk Upsert Options](#bulk-upsert-options)
   * [Upsert subset of properties only](#upsert-subset-of-properties-only)
-  * [Table and schema override](#table-and-schema-override)
+  * [Table override](#table-override)
   * [Insert-only](#insert-only)
   * [MERGE table hints (SQL Server)](#merge-table-hints-sql-server)
   * [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-sql-server)
@@ -84,35 +84,47 @@ var options = new SqlServerBulkInsertOrUpdateOptions
 await ctx.BulkInsertOrUpdateAsync(customersToUpsert, options);
 ```
 
-## Table and schema override
+## Table override
 
-By default, the target table name and schema are resolved from the EF Core model metadata. You can override them per-operation via options. When `null` (the default), the model-based resolution is used.
+By default, the target table name and schema are resolved from the EF Core model. `TableNameProvider` overrides them per operation. Bulk upsert writes the table of the root entity only, see [Owned Entity Types](#owned-entity-types).
+
+Use `IBulkOperationTableNameProvider.ForRootEntity(tableName, schema)` for a fixed target table:
 
 ```csharp
 // SQL Server
 var options = new SqlServerBulkInsertOrUpdateOptions
 {
-   TableName = "ArchiveCustomers",
-   Schema = "archive"
+   TableNameProvider = IBulkOperationTableNameProvider.ForRootEntity("ArchiveCustomers", "archive")
 };
 
 // PostgreSQL
 var options = new NpgsqlBulkInsertOrUpdateOptions
 {
-   TableName = "ArchiveCustomers",
-   Schema = "archive"
+   TableNameProvider = IBulkOperationTableNameProvider.ForRootEntity("ArchiveCustomers", "archive")
 };
 
 // SQLite
 var options = new SqliteBulkInsertOrUpdateOptions
 {
-   TableName = "ArchiveCustomers"
+   TableNameProvider = IBulkOperationTableNameProvider.ForRootEntity("ArchiveCustomers")
 };
 
 await ctx.BulkInsertOrUpdateAsync(customersToUpsert, options);
 ```
 
+`schema == null` means that no schema is emitted, so the database uses its default schema. It does not mean the schema of the EF Core model. `IBulkOperationTableNameProvider.Default` resolves the table name and the schema from the EF Core model. `TableNameProvider` defaults to this provider.
+
+`IBulkOperationTableNameProvider.Create` builds a provider from a delegate. This example appends `_Archive` to the table name of the model:
+
+```csharp
+var options = new SqlServerBulkInsertOrUpdateOptions { TableNameProvider = IBulkOperationTableNameProvider.Create(t => new BulkOperationTableName(IBulkOperationTableNameProvider.Default.GetTableName(t).Name + "_Archive")) };
+```
+
+The example emits no schema. Pass `t.GetSchema()` as the second argument of `BulkOperationTableName` to keep the schema of the model.
+
 > **Note:** Column resolution still uses the EF Core model. The target table must have compatible columns.
+
+* The options `TableName` and `Schema` are obsolete. They override the table of the root entity only, and a part that is `null` keeps the value of the EF Core model. Setting `TableName` or `Schema` replaces `TableNameProvider`, and setting `TableNameProvider` clears `TableName` and `Schema`. The last assignment wins. When you replace `TableName = "X"` by `ForRootEntity("X")`, pass the schema explicitly if the EF Core model uses a schema that is not the default schema of the database.
 
 ## Insert-only
 
@@ -194,4 +206,14 @@ If an entity has [shadow properties](https://docs.microsoft.com/en-us/ef/core/mo
 
 ## Owned Entity Types
 
-[Owned entity types](https://docs.microsoft.com/en-us/ef/core/modeling/owned-entities) are not supported.
+[Owned entity types](https://docs.microsoft.com/en-us/ef/core/modeling/owned-entities) are supported by SQLite only, and only if they are stored in the table of the owner:
+
+| Owned type | SQL Server | PostgreSQL | SQLite |
+|------------|:----------:|:----------:|:------:|
+| `OwnsOne` in the table of the owner (inlined) | - | - | Y |
+| `OwnsOne` mapped to a separate table | - | - | - |
+| `OwnsMany` (always a separate table) | - | - | - |
+
+* SQL Server and PostgreSQL throw a `NotSupportedException` ("Temp tables don't support owned entities.") for entities with owned types. The exception is thrown before the target table is written.
+* SQLite throws a `NotSupportedException` ("The owned type property '...' is selected for bulk-insert-or-update but there are no properties for performing the update.") when owned types in separate tables take part in the operation. The exception is thrown before the target table is written.
+* [Bulk insert](Bulk-Insert) supports owned types on all providers. To upsert such entities, insert the new entities with bulk insert and update the existing entities separately.

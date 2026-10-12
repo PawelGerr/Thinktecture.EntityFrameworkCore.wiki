@@ -9,7 +9,7 @@ Allows bulk-update of entities.
 * [Usage](#usage)
 * [Bulk Update Options](#bulk-update-options)
   * [Update subset of properties only](#update-subset-of-properties-only)
-  * [Table and schema override](#table-and-schema-override)
+  * [Table override](#table-override)
   * [MERGE table hints (SQL Server)](#merge-table-hints-sql-server)
   * [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-sql-server)
 * [Bulk Update from Query](#bulk-update-from-query)
@@ -17,7 +17,7 @@ Allows bulk-update of entities.
   * [Constants, variables, and expressions](#constants-variables-and-expressions)
   * [Composite key join](#composite-key-join)
   * [Filtering rows](#filtering-rows)
-  * [Table/schema override](#tableschema-override)
+  * [Table override (query-based)](#table-override-query-based)
   * [Generated SQL by provider](#generated-sql-by-provider)
 * [Limitations](#limitations)
 
@@ -94,35 +94,76 @@ var options = new SqlServerBulkUpdateOptions
 await ctx.BulkUpdateAsync(customersToInsert, options);
 ```
 
-## Table and schema override
+## Table override
 
-By default, the target table name and schema are resolved from the EF Core model metadata. You can override them per-operation via options. When `null` (the default), the model-based resolution is used.
+By default, the target table name and schema are resolved from the EF Core model. `TableNameProvider` overrides them per operation. The provider is called for the root entity type and for every owned entity type that is mapped to a separate table and takes part in the operation, nested owned types included.
+
+Use `IBulkOperationTableNameProvider.ForRootEntity(tableName, schema)` when the entity has no owned types in separate tables:
 
 ```csharp
 // SQL Server
 var options = new SqlServerBulkUpdateOptions
 {
-   TableName = "ArchiveCustomers",
-   Schema = "archive"
+   TableNameProvider = IBulkOperationTableNameProvider.ForRootEntity("ArchiveCustomers", "archive")
 };
 
 // PostgreSQL
 var options = new NpgsqlBulkUpdateOptions
 {
-   TableName = "ArchiveCustomers",
-   Schema = "archive"
+   TableNameProvider = IBulkOperationTableNameProvider.ForRootEntity("ArchiveCustomers", "archive")
 };
 
 // SQLite
 var options = new SqliteBulkUpdateOptions
 {
-   TableName = "ArchiveCustomers"
+   TableNameProvider = IBulkOperationTableNameProvider.ForRootEntity("ArchiveCustomers")
 };
 
 await ctx.BulkUpdateAsync(customersToUpdate, options);
 ```
 
+`schema == null` means that no schema is emitted, so the database uses its default schema. It does not mean the schema of the EF Core model. `IBulkOperationTableNameProvider.Default` resolves the table name and the schema from the EF Core model. `TableNameProvider` defaults to this provider.
+
 > **Note:** Column resolution still uses the EF Core model. The target table must have compatible columns.
+
+### Owned types in separate tables
+
+SQLite bulk update writes owned types that are mapped to their own table (`OwnsOne(...).ToTable(...)`, `OwnsMany(...)`) to separate tables. `ForRootEntity` throws an `InvalidOperationException` when the operation reaches such an owned type. Rows of the root table may already be written at that point. Use `IBulkOperationTableNameProvider.Create` or implement `IBulkOperationTableNameProvider` to redirect the tables of the entity and of its owned types.
+
+`Create` builds a provider from a delegate. The delegate is called for the root entity type and for every owned entity type that is mapped to a separate table. This example appends `_Archive` to the table name of the model:
+
+```csharp
+var options = new SqliteBulkUpdateOptions { TableNameProvider = IBulkOperationTableNameProvider.Create(t => new BulkOperationTableName(IBulkOperationTableNameProvider.Default.GetTableName(t).Name + "_Archive")) };
+await ctx.BulkUpdateAsync(customersToUpdate, options);
+```
+
+The example emits no schema. Pass `t.GetSchema()` as the second argument of `BulkOperationTableName` to keep the schema of the model.
+
+Implement the interface when the rule needs more than one expression:
+
+```csharp
+public sealed class ArchiveTableNameProvider : IBulkOperationTableNameProvider
+{
+   public BulkOperationTableName GetTableName(IEntityType entityType)
+   {
+      // The root entity type has no ownership. Owned entity types are distinct per navigation,
+      // even when two navigations use the same CLR type, so distinguish them by the owning navigation
+      // (or by entityType.Name), never by entityType.ClrType.
+      var ownership = entityType.FindOwnership();
+      var tableName = ownership is null ? "ArchiveCustomers" : "ArchiveCustomers_" + ownership.PrincipalToDependent!.Name;
+
+      // Schema == null means "no schema" (database default). Use entityType.GetSchema() to keep the schema of the model.
+      return new BulkOperationTableName(tableName);
+   }
+}
+
+var options = new SqliteBulkUpdateOptions { TableNameProvider = new ArchiveTableNameProvider() };
+await ctx.BulkUpdateAsync(customersToUpdate, options);
+```
+
+* The options `TableName` and `Schema` are obsolete. They override the table of the root entity only, and a part that is `null` keeps the value of the EF Core model. They throw when the operation reaches an owned type in a separate table. Setting `TableName` or `Schema` replaces `TableNameProvider`, and setting `TableNameProvider` clears `TableName` and `Schema`. The last assignment wins. When you replace `TableName = "X"` by `ForRootEntity("X")`, pass the schema explicitly if the EF Core model uses a schema that is not the default schema of the database.
+* The library does not wrap the writes of the root table and of the owned tables in a transaction. If the operation fails at an owned table after the root rows were written, the root rows stay in the table unless the caller started a transaction (`ctx.Database.BeginTransactionAsync()`). SQLite starts a transaction for performance when none is active, but callers should not rely on it for atomicity.
+* SQL Server and PostgreSQL bulk update do not support owned types, see [Owned Entity Types](#owned-entity-types). Therefore `TableNameProvider` is called for the root entity type only.
 
 ## MERGE table hints (SQL Server)
 
@@ -311,9 +352,9 @@ constants, captured variables, arithmetic, and any expression EF Core can transl
 to SQL — including server-translatable method calls such as `f.Name.Contains("...")`.
 Only client-only expressions that EF Core cannot translate are **not** supported.
 
-## Table/schema override
+## Table override (query-based)
 
-Override the target table name or schema per-operation using the provider-specific options class:
+Override the target table per operation with `TableNameProvider` on the provider-specific options class:
 
 ```csharp
 // SQL Server
@@ -324,18 +365,17 @@ var affectedRows = await ctx.Set<Customer>().BulkUpdateAsync(
    builder => builder.Set(e => e.Score, (e, f) => f.Score),
    new SqlServerBulkUpdateFromQueryOptions
    {
-      TableName = "ArchiveCustomers",
-      Schema = "archive"
+      TableNameProvider = IBulkOperationTableNameProvider.ForRootEntity("ArchiveCustomers", "archive")
    });
 
 // PostgreSQL
-// new NpgsqlBulkUpdateFromQueryOptions { TableName = "ArchiveCustomers", Schema = "archive" }
+// new NpgsqlBulkUpdateFromQueryOptions { TableNameProvider = IBulkOperationTableNameProvider.ForRootEntity("ArchiveCustomers", "archive") }
 
 // SQLite
-// new SqliteBulkUpdateFromQueryOptions { TableName = "ArchiveCustomers" }
+// new SqliteBulkUpdateFromQueryOptions { TableNameProvider = IBulkOperationTableNameProvider.ForRootEntity("ArchiveCustomers") }
 ```
 
-When `null` (the default), the table name and schema are resolved from the EF Core model metadata.
+`TableNameProvider` defaults to `IBulkOperationTableNameProvider.Default`, which resolves the table name and the schema from the EF Core model. The provider is called for the target entity type only. `schema == null` means that no schema is emitted, so the database uses its default schema. The options `TableName` and `Schema` are obsolete, see [Table override](#table-override).
 
 ## Generated SQL by provider
 
@@ -389,4 +429,14 @@ If an entity has [shadow properties](https://docs.microsoft.com/en-us/ef/core/mo
 
 ## Owned Entity Types
 
-[Owned entity types](https://docs.microsoft.com/en-us/ef/core/modeling/owned-entities) are not supported.
+[Owned entity types](https://docs.microsoft.com/en-us/ef/core/modeling/owned-entities) are supported by SQLite only:
+
+| Owned type | SQL Server | PostgreSQL | SQLite |
+|------------|:----------:|:----------:|:------:|
+| `OwnsOne` in the table of the owner (inlined) | - | - | Y |
+| `OwnsOne` mapped to a separate table | - | - | Y |
+| `OwnsMany` (always a separate table) | - | - | Y |
+
+* SQL Server and PostgreSQL throw a `NotSupportedException` ("Temp tables don't support owned entities.") for entities with owned types. The exception is thrown before the target table is written.
+* SQLite updates the rows of owned types in separate tables by their primary key. The owned entities must be tracked by the `DbContext`, for example because they were loaded together with the owner, so that the values of their shadow key properties can be read.
+* SQLite needs at least one column besides the key to update in the table of the root entity. If the root entity has no other column, for example an entity that consists of a key and of owned types in separate tables only, the update fails with a syntax error.
