@@ -265,7 +265,7 @@ var affectedRows = await ctx.Set<Customer>().BulkUpdateAsync(
 
 ## Constants, variables, and expressions
 
-Value selectors support constants, captured variables, static members (e.g. smart-enum values like `Status.Published`), and arithmetic expressions in addition to source/target property access. Constants, captured variables and static members are evaluated once and rendered as SQL literals with the type mapping of the target column. Other expressions are translated to SQL by EF Core. Therefore the only SQL parameters of the `UPDATE` statement come from the source query. Values of types with a value converter on the target property (e.g. smart enums) are converted using that converter.
+Value selectors support constants, captured variables, static members (e.g. smart-enum values like `Status.Published`), and arithmetic expressions in addition to source/target property access. Every subtree of the value selector that does not depend on the lambda parameters is evaluated once on the client and rendered as a SQL literal with the type mapping of the target column. This includes a null-guarded conditional such as `captured == null ? 0 : captured.Count` and a method call on a captured value such as `captured.Name.Trim()`. Other expressions are translated to SQL by EF Core. Therefore the only SQL parameters of the `UPDATE` statement come from the source query. Values of types with a value converter on the target property (e.g. smart enums) are converted using that converter.
 
 ```csharp
 // Set a column to a constant value
@@ -315,7 +315,7 @@ var affectedRows = await ctx.Set<Customer>().BulkUpdateAsync(
 
 > **Note:** Value selectors support property access, `EF.Property` calls, constants, captured variables, static members, arithmetic operators (`+`, `-`, `*`, `/`, `%`), and any expression EF Core can translate to SQL — including server-translatable method calls such as `f.Name.ToUpper()` or `f.Name.Substring(0, 3)`. Only client-only expressions that EF Core cannot translate to SQL are **not** supported. Static members are evaluated once at translation time, except members EF Core translates server-side (e.g. `DateTime.Now`).
 
-A captured variable is evaluated member by member before the translation. Therefore a member access on a captured `null` throws an `ArgumentException` ("The member '…' of '…' cannot be read because the captured value is null. ..."), in a value selector and in the `filter`. A null check inside the expression does not prevent this exception. Examples are `captured.HasValue` on a `null` `int?` and `captured == null ? 0 : captured.Count`. Check the captured value for `null` before the call instead.
+A subtree is evaluated on the client only when it contains no lambda parameter and when EF Core translates none of its members server-side (`DateTime.Now` stays server-side). The subtree is evaluated as a whole, so C# semantics hold: `nullableInt.HasValue ? 1 : 2` with a `null` `nullableInt` writes 2, and `captured == null ? 0 : captured.Count` with a `null` `captured` writes 0. A member access on a captured `null` throws an `ArgumentException` ("The member '…' of '…' cannot be read because the captured value is null. ..."), in a value selector and in the `filter`. Any other exception during the client evaluation throws an `InvalidOperationException` that names the expression and keeps the original exception as inner exception. When the test of a conditional contains no lambda parameter, the test is evaluated on the client and only the selected branch is used. The operators `&&` and `||` with such a left operand are evaluated in the same way. Therefore a null guard also protects an expression that reads a column: the filter `(e, f) => captured == null || e.Name == captured.Name` updates all rows for a `null` `captured`, and `(e, f) => captured == null ? f.Count : captured.Count + f.Count` writes the value of `f.Count`. `EF.Functions` methods are always translated to SQL. A captured query (`IQueryable`) is never executed during the translation, so a value selector such as `(e, f) => dbContext.Set<Product>().Count()` throws an `InvalidOperationException`.
 
 ## Complex types
 
@@ -359,7 +359,7 @@ var affectedRows = await ctx.Set<Message>().BulkUpdateAsync(
       .Set(e => e.EffectiveMessage.MessageTimestamp, (e, f) => f.EffectiveMessage.MessageTimestamp));
 ```
 
-Set the whole complex property. The library expands this assignment into one `SET` assignment per member column, here `effective_received_at` and `effective_message_timestamp`. Nested complex types are expanded recursively. The value can be the complex property of the source or a captured variable:
+Set the whole complex property. The library expands this assignment into one `SET` assignment per member column, here `effective_received_at` and `effective_message_timestamp`. Nested complex types are expanded recursively. The value can be the complex property of the source, a captured variable, or a `new` expression without a lambda parameter, such as `new TimestampPair(7, 8)`, which is evaluated once on the client:
 
 ```csharp
 // value from the source
@@ -388,7 +388,6 @@ The following cases are not supported:
 * A member that is not mapped throws an `InvalidOperationException` ("The property '…' is not a mapped property on '…'."). For a member of a complex type, the message names the complex type.
 * A captured `null` as the value of a whole complex property throws an `ArgumentException` ("The member '…' of '…' cannot be read because the captured value is null. ..."). Pass a non-null value, or set the members one by one.
 * Each target column can be set only once. A second assignment to the same column throws an `ArgumentException` ("The target column '…' is set more than once. ..."). This rule also applies when a whole complex property and one of its members are both set. Set either the whole complex property or its members. The rule applies to all providers.
-* A `new` expression as the value of a whole complex property (for example `(e, f) => new TimestampPair(7, 8)`) is not evaluated on the client. Assign the value to a variable first and use the captured variable.
 
 EF Core cannot bind a nested complex type to a constructor parameter. Therefore the members of a nested complex type need a setter or an `init` accessor.
 
