@@ -15,6 +15,7 @@ Allows bulk-update of entities.
 * [Bulk Update from Query](#bulk-update-from-query)
   * [Usage](#usage-1)
   * [Constants, variables, and expressions](#constants-variables-and-expressions)
+  * [Complex types](#complex-types)
   * [Composite key join](#composite-key-join)
   * [Filtering rows](#filtering-rows)
   * [Table override (query-based)](#table-override-query-based)
@@ -254,7 +255,7 @@ var affectedRows = await ctx.Set<Customer>().BulkUpdateAsync(
 
 ## Constants, variables, and expressions
 
-Value selectors support constants, captured variables, static members (e.g. smart-enum values like `Status.Published`), and arithmetic expressions in addition to source/target property access. Constant values are emitted as auto-generated SQL parameters and more complex expressions are translated to SQL by EF Core (the exact parameter names are assigned by EF Core). Values of types with a value converter on the target property (e.g. smart enums) are converted using that converter.
+Value selectors support constants, captured variables, static members (e.g. smart-enum values like `Status.Published`), and arithmetic expressions in addition to source/target property access. Constants, captured variables and static members are evaluated once and rendered as SQL literals with the type mapping of the target column. Other expressions are translated to SQL by EF Core. Therefore the only SQL parameters of the `UPDATE` statement come from the source query. Values of types with a value converter on the target property (e.g. smart enums) are converted using that converter.
 
 ```csharp
 // Set a column to a constant value
@@ -303,6 +304,83 @@ var affectedRows = await ctx.Set<Customer>().BulkUpdateAsync(
 ```
 
 > **Note:** Value selectors support property access, `EF.Property` calls, constants, captured variables, static members, arithmetic operators (`+`, `-`, `*`, `/`, `%`), and any expression EF Core can translate to SQL — including server-translatable method calls such as `f.Name.ToUpper()` or `f.Name.Substring(0, 3)`. Only client-only expressions that EF Core cannot translate to SQL are **not** supported. Static members are evaluated once at translation time, except members EF Core translates server-side (e.g. `DateTime.Now`).
+
+A captured variable is evaluated member by member before the translation. Therefore a member access on a captured `null` throws an `ArgumentException` ("The member '…' of '…' cannot be read because the captured value is null. ..."), in a value selector and in the `filter`. A null check inside the expression does not prevent this exception. Examples are `captured.HasValue` on a `null` `int?` and `captured == null ? 0 : captured.Count`. Check the captured value for `null` before the call instead.
+
+## Complex types
+
+Since version 10.6.0, the target selector of `Set` can reach a member of a [complex type](https://learn.microsoft.com/en-us/ef/core/modeling/complex-types) that is mapped with `ComplexProperty`. The complex type can be a class or a struct, and complex types can be nested.
+
+```csharp
+public readonly record struct TimestampPair(long ReceivedAt, long MessageTimestamp);
+
+public class Message
+{
+   public Guid Id { get; set; }
+   public long MessageTimestamp { get; set; }
+   public TimestampPair EffectiveMessage { get; set; }
+   public string? Name { get; set; }
+}
+
+modelBuilder.Entity<Message>(builder =>
+{
+   builder.HasKey(e => new { e.Id, e.MessageTimestamp });
+   builder.ComplexProperty(e => e.EffectiveMessage, c =>
+   {
+      c.Property(p => p.ReceivedAt).HasColumnName("effective_received_at");
+      c.Property(p => p.MessageTimestamp).HasColumnName("effective_message_timestamp");
+   });
+});
+```
+
+Set single members of the complex property:
+
+```csharp
+// PostgreSQL
+await using var tempTable = await ctx.BulkInsertIntoTempTableAsync(
+   updatedMessages, new NpgsqlTempTableBulkInsertOptions());
+
+var affectedRows = await ctx.Set<Message>().BulkUpdateAsync(
+   tempTable.Query,
+   e => new { e.Id, e.MessageTimestamp },
+   f => new { f.Id, f.MessageTimestamp },
+   builder => builder
+      .Set(e => e.EffectiveMessage.ReceivedAt, (e, f) => f.EffectiveMessage.ReceivedAt)
+      .Set(e => e.EffectiveMessage.MessageTimestamp, (e, f) => f.EffectiveMessage.MessageTimestamp));
+```
+
+Set the whole complex property. The library expands this assignment into one `SET` assignment per member column, here `effective_received_at` and `effective_message_timestamp`. Nested complex types are expanded recursively. The value can be the complex property of the source or a captured variable:
+
+```csharp
+// value from the source
+builder => builder
+   .Set(e => e.EffectiveMessage, (e, f) => f.EffectiveMessage)
+   .Set(e => e.Name, (e, f) => f.Name)
+
+// value from a captured variable
+var effectiveMessage = new TimestampPair(7, 8);
+
+builder => builder.Set(e => e.EffectiveMessage, (e, f) => effectiveMessage)
+```
+
+Members with a value converter are supported. A captured value is converted with the value converter of the target column.
+
+A whole complex property skips the members whose value the database generates, for example computed columns (`GetBeforeSaveBehavior() == PropertySaveBehavior.Ignore`). The other bulk operations use the same rule. Set such a member explicitly to write it. When every writable member of a whole complex property is generated, an `ArgumentException` is thrown for that property, also when other columns are set ("No column can be written, because every member of the selected complex properties is generated (PropertySaveBehavior.Ignore). Expression: ...").
+
+The following cases are not supported:
+
+* A complex collection (a collection of complex types) throws a `NotSupportedException` ("The complex collection '…' is not supported.").
+* A nullable complex property cannot be set as a whole and throws a `NotSupportedException` ("The nullable complex property '…' cannot be set as a whole."). A member of a nullable complex property cannot be set either, for a class (for example `e => e.OptionalBoundary!.Upper`) as well as for a struct (for example `e => e.Boundary.Value.Upper`). It throws a `NotSupportedException` ("The member '…' of '…' is a nullable complex property. ...").
+* A value of a nullable type for a whole complex property, for example a captured `TimestampPair?` variable or a source member of type `TimestampPair?`, throws a `NotSupportedException` ("The value of the whole complex property must not be of the nullable type '…'. ..."). Use a value of the non-nullable type.
+* A target selector that goes through a member that is not a complex property (for example a navigation) throws a `NotSupportedException` ("The member '…' is not a complex property of '…'. ...").
+* A target selector that is not a member chain on the lambda parameter, for example `e => e.Count + 1` or a method call, throws a `NotSupportedException` ("Only simple property access expressions (e => e.Property), member access through complex properties (e => e.ComplexProperty.Property) or EF.Property calls on the lambda parameter are supported. ...").
+* `EF.Property` is supported only on the lambda parameter. `EF.Property` through a complex property (for example `EF.Property<long>(e.EffectiveMessage, "ReceivedAt")`) throws a `NotSupportedException` ("EF.Property is supported only on the lambda parameter, not through a complex property, a navigation or another expression. ..."). Use the member access `e.EffectiveMessage.ReceivedAt` instead.
+* A member that is not mapped throws an `InvalidOperationException` ("The property '…' is not a mapped property on '…'."). For a member of a complex type, the message names the complex type.
+* A captured `null` as the value of a whole complex property throws an `ArgumentException` ("The member '…' of '…' cannot be read because the captured value is null. ..."). Pass a non-null value, or set the members one by one.
+* Each target column can be set only once. A second assignment to the same column throws an `ArgumentException` ("The target column '…' is set more than once. ..."). This rule also applies when a whole complex property and one of its members are both set. Set either the whole complex property or its members. The rule applies to all providers.
+* A `new` expression as the value of a whole complex property (for example `(e, f) => new TimestampPair(7, 8)`) is not evaluated on the client. Assign the value to a variable first and use the captured variable.
+
+EF Core cannot bind a nested complex type to a constructor parameter. Therefore the members of a nested complex type need a setter or an `init` accessor.
 
 ## Composite key join
 

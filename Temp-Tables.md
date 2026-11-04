@@ -9,6 +9,7 @@ Allows creation and bulk insert of values and complex objects into temp tables.
 * [Usage](#usage)
   * [All-in-one: create and insert](#all-in-one-create-and-insert)
   * [Two-step: create then insert separately](#two-step-create-then-insert-separately)
+  * [Complex types](#complex-types)
 * [Bulk Insert Options](#bulk-insert-options)
   * [Temp tables with a subset of properties](#temp-tables-with-a-subset-of-properties)
   * [Primary key creation](#primary-key-creation)
@@ -228,6 +229,32 @@ await ctx.BulkInsertValuesIntoTempTableAsync(ids, valueTable);
 ```
 
 > **Remarks**: The overloads that insert into an existing temp table return `Task` (not `Task<ITempTableQuery<T>>`), since the table already exists and the caller already holds a reference to it.
+
+## Complex types
+
+A temp table entity can contain [complex types](https://learn.microsoft.com/en-us/ef/core/modeling/complex-types) that are mapped with `ComplexProperty`. The complex type can be a class or a struct, and complex types can be nested. Each member of a complex type becomes a column of the temp table. The columns use the configured column names, for example `EffectiveMessage_ReceivedAt` by EF Core convention or the name from `HasColumnName`. `tempTable.Query` reads the columns back into the complex type.
+
+On SQL Server and PostgreSQL, a string member of a complex type gets the collation that is configured with `UseCollation`, in the same way as a string property of the entity itself.
+
+```csharp
+public readonly record struct TextPair(string WithCollation, string WithoutCollation);
+
+public class MyTempTable
+{
+   public Guid Id { get; set; }
+   public TextPair Texts { get; set; }
+}
+
+modelBuilder.ConfigureTempTableEntity<MyTempTable>(builder =>
+   builder.ComplexProperty(e => e.Texts, c => c.Property(t => t.WithCollation).UseCollation("C")));
+
+// PostgreSQL
+List<MyTempTable> rows = ...;
+await using var tempTable = await ctx.BulkInsertIntoTempTableAsync(rows, new NpgsqlTempTableBulkInsertOptions());
+
+// columns: "Id", "Texts_WithCollation" COLLATE "C", "Texts_WithoutCollation"
+var texts = await tempTable.Query.Select(e => e.Texts.WithCollation).ToListAsync();
+```
 
 # Bulk Insert Options
 
