@@ -234,6 +234,8 @@ await ctx.BulkInsertValuesIntoTempTableAsync(ids, valueTable);
 
 A temp table entity can contain [complex types](https://learn.microsoft.com/en-us/ef/core/modeling/complex-types) that are mapped with `ComplexProperty`. The complex type can be a class or a struct, and complex types can be nested. Each member of a complex type becomes a column of the temp table. The columns use the configured column names, for example `EffectiveMessage_ReceivedAt` by EF Core convention or the name from `HasColumnName`. `tempTable.Query` reads the columns back into the complex type.
 
+A nullable (optional) complex property is supported as well. Its member columns are created as `NULL` columns, also when the type of a member is not nullable. A `null` value is inserted as `NULL` into every member column, and `tempTable.Query` reads such a row back as `null`. When the complex type is configured with `HasDiscriminator()`, the temp table gets the discriminator column. The bulk insert writes the discriminator value of the complex type for a non-null value and `NULL` for a `null` value. A required (non-nullable) complex property of a class type that is `null` on the entity is inserted as `NULL` into every member column, and the database rejects the value for a `NOT NULL` column.
+
 On SQL Server and PostgreSQL, a string member of a complex type gets the collation that is configured with `UseCollation`, in the same way as a string property of the entity itself.
 
 ```csharp

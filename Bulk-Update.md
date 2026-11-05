@@ -380,16 +380,71 @@ A whole complex property skips the members whose value the database generates, f
 The following cases are not supported:
 
 * A complex collection (a collection of complex types) throws a `NotSupportedException` ("The complex collection '…' is not supported.").
-* A nullable complex property cannot be set as a whole and throws a `NotSupportedException` ("The nullable complex property '…' cannot be set as a whole."). A member of a nullable complex property cannot be set either, for a class (for example `e => e.OptionalBoundary!.Upper`) as well as for a struct (for example `e => e.Boundary.Value.Upper`). It throws a `NotSupportedException` ("The member '…' of '…' is a nullable complex property. ...").
-* A value of a nullable type for a whole complex property, for example a captured `TimestampPair?` variable or a source member of type `TimestampPair?`, throws a `NotSupportedException` ("The value of the whole complex property must not be of the nullable type '…'. ..."). Use a value of the non-nullable type.
+* A single member of a nullable complex property cannot be set, for a class (for example `e => e.OptionalBoundary!.Upper`) as well as for a struct (for example `e => e.OptionalPair!.Value.ReceivedAt`). It throws a `NotSupportedException` ("The member '…' of '…' is a nullable complex property. ..."). The reason is a loss of data. EF Core reads a row whose complex property is `NULL` in the database as `null`, or it reads the other required members as their default values. Therefore the value of the single member would be lost without an error. Set the whole nullable complex property instead, see [Nullable complex properties](#nullable-complex-properties).
 * A target selector that goes through a member that is not a complex property (for example a navigation) throws a `NotSupportedException` ("The member '…' is not a complex property of '…'. ...").
 * A target selector that is not a member chain on the lambda parameter, for example `e => e.Count + 1` or a method call, throws a `NotSupportedException` ("Only simple property access expressions (e => e.Property), member access through complex properties (e => e.ComplexProperty.Property) or EF.Property calls on the lambda parameter are supported. ...").
 * `EF.Property` is supported only on the lambda parameter. `EF.Property` through a complex property (for example `EF.Property<long>(e.EffectiveMessage, "ReceivedAt")`) throws a `NotSupportedException` ("EF.Property is supported only on the lambda parameter, not through a complex property, a navigation or another expression. ..."). Use the member access `e.EffectiveMessage.ReceivedAt` instead.
 * A member that is not mapped throws an `InvalidOperationException` ("The property '…' is not a mapped property on '…'."). For a member of a complex type, the message names the complex type.
-* A captured `null` as the value of a whole complex property throws an `ArgumentException` ("The member '…' of '…' cannot be read because the captured value is null. ..."). Pass a non-null value, or set the members one by one.
+* A captured `null` as the value of a whole required (non-nullable) complex property throws an `ArgumentException` ("The member '…' of '…' cannot be read because the captured value is null. ..."). Pass a non-null value, or set the members one by one. A captured variable of a nullable type, for example `TimestampPair?`, is accepted for a required struct complex property when it has a value, and it throws the same exception when it is `null`. For a nullable complex property, a captured `null` writes `NULL` into every member column.
 * Each target column can be set only once. A second assignment to the same column throws an `ArgumentException` ("The target column '…' is set more than once. ..."). This rule also applies when a whole complex property and one of its members are both set. Set either the whole complex property or its members. The rule applies to all providers.
 
 EF Core cannot bind a nested complex type to a constructor parameter. Therefore the members of a nested complex type need a setter or an `init` accessor.
+
+### Nullable complex properties
+
+A nullable (optional) complex property can be set as a whole. The complex type can be a class or a struct. The library writes it in the same way as `SaveChanges`:
+
+* A `null` value writes `NULL` into every member column.
+* A non-null value writes the value of each member into its column.
+* When the complex type is configured with `HasDiscriminator()`, the library also writes the discriminator column. The column gets the discriminator value of the complex type for a non-null value and `NULL` for a `null` value.
+
+EF Core requires that an optional complex type in table columns has at least one required member or a discriminator that is configured with `HasDiscriminator()`.
+
+```csharp
+public class BoundaryValueObject
+{
+   public int Upper { get; set; }
+   public int Lower { get; set; }
+}
+
+public class Product
+{
+   public Guid Id { get; set; }
+   public BoundaryValueObject? OptionalBoundary { get; set; }
+}
+
+modelBuilder.Entity<Product>(builder => builder.ComplexProperty(e => e.OptionalBoundary));
+```
+
+A value from the source copies the member columns as they are, without a `CASE` expression. A source row in which only some member columns are `NULL` is also copied without a change. The same copy applies when the source value is a nullable complex property and the target is a required complex property. For a source row whose complex property is `NULL`, the database rejects the `NULL` for a `NOT NULL` column. Example:
+
+```csharp
+builder => builder.Set(e => e.OptionalBoundary, (e, s) => s.OptionalBoundary)
+```
+
+A captured variable or a `new` expression is evaluated once on the client. When the value is `null`, every member column gets `NULL`:
+
+```csharp
+BoundaryValueObject? boundary = null; // or a value
+
+builder => builder.Set(e => e.OptionalBoundary, (e, s) => boundary)
+```
+
+A conditional expression (`?:`) or a null-coalescing expression (`??`) can choose between complex values. When the condition uses only captured values, the selected branch is written. When the condition uses columns, every member column gets a `CASE` expression:
+
+```csharp
+builder => builder.Set(e => e.OptionalBoundary, (e, s) => boundary ?? s.OptionalBoundary)
+
+builder => builder.Set(e => e.OptionalBoundary, (e, s) => s.Count > 0 ? s.OptionalBoundary : e.OptionalBoundary)
+```
+
+The left operand of `??` must be evaluated on the client, for example a captured variable. A column as left operand, for example `s.OptionalBoundary ?? e.OptionalBoundary`, is not supported and throws a `NotSupportedException` ("The null-coalescing operator (??) is supported for a complex value only when its left operand is evaluated on the client, ..."). Use a conditional with a captured test instead, or update the rows in a separate statement.
+
+A member access on such an expression, for example `(boundary ?? s.Boundary).Lower` as the value of the single member `e.Boundary.Lower`, is not supported. Write the conditional per member instead, for example `boundary == null ? s.Boundary.Lower : boundary.Lower`, or set the whole complex property.
+
+Nesting is supported in both directions: a nullable complex property inside a required complex property, and a required complex property inside a nullable complex property. A `null` value on any level writes `NULL` into every column below that level.
+
+The entity-based `BulkUpdateAsync` writes a nullable complex property in the same way. A required (non-nullable) complex property of a class type can be `null` on the entity. In this case, the library writes `NULL` into every member column, and the database rejects the value for a `NOT NULL` column. `SaveChanges` throws an exception in this case as well.
 
 ## Composite key join
 

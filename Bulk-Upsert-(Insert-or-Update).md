@@ -60,6 +60,8 @@ await ctx.BulkInsertOrUpdateAsync(new[] { newCustomer, customer },
                                   propertiesToMatchOn: c => c.Id);
 ```
 
+Nullable complex properties are written in the same way as by the bulk update: a `null` value writes `NULL` into every member column. See [Nullable complex properties](Bulk-Update#nullable-complex-properties) for details.
+
 # Bulk Upsert Options
 
 Use the corresponding implementation of `IBulkInsertOrUpdateOptions` to configure the upsert of entities.
