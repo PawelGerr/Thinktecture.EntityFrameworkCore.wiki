@@ -293,6 +293,10 @@ var affectedRows = await ctx.Set<Customer>().BulkInsertAsync(
 
 A subtree is evaluated on the client only when it contains no lambda parameter and when EF Core translates none of its members server-side (`DateTime.Now` stays server-side). The subtree is evaluated as a whole, so C# semantics hold: `nullableInt.HasValue ? 1 : 2` with a `null` `nullableInt` inserts 2, and `captured == null ? 0 : captured.Count` with a `null` `captured` inserts 0. A member access on a captured `null` throws an `ArgumentException` ("The member '…' of '…' cannot be read because the captured value is null. ..."). Any other exception during the client evaluation throws an `InvalidOperationException` that names the expression and keeps the original exception as inner exception. When the test of a conditional contains no lambda parameter, the test is evaluated on the client and only the selected branch is used, so a null guard also protects a branch that reads a column: `f => captured == null ? f.Count : captured.Count + f.Count` with a `null` `captured` inserts the value of `f.Count`. The operators `&&` and `||` with such a left operand are evaluated in the same way. `EF.Functions` methods (e.g. `EF.Functions.RowNumber(EF.Functions.OrderBy(1))`) are always translated to SQL. A captured query (`IQueryable`) is never executed during the translation, so a value selector such as `f => dbContext.Set<Product>().Count()` throws an `InvalidOperationException`.
 
+A comparison with `null` in the source query and in a value expression follows the null semantics of EF Core. For example, `s.Name == null` is translated to `IS NULL`. A comparison with a captured variable whose value is `null` is translated in the same way. The option `UseRelationalNulls` is respected. A value selector whose client value is `null` is rendered as the literal `NULL` instead of a parameter. A comparison between two nullable columns treats two `NULL` values as equal, as in C#, unless `UseRelationalNulls` is set.
+
+On SQL Server, a collection parameter in the source query that EF Core sends as one JSON parameter is not supported. EF Core sends a JSON parameter for more than about 2,100 elements, for `ParameterTranslationMode.Parameter` and for `EF.Parameter(list)`. The executors bind parameters without the type mapping of EF Core, so such a query throws an `ArgumentException` ("No mapping exists from object type ...").
+
 ### Complex types
 
 Since version 10.6.0, the target selector of `Map` can reach a member of a [complex type](https://learn.microsoft.com/en-us/ef/core/modeling/complex-types) that is mapped with `ComplexProperty`. The complex type can be a class or a struct, and complex types can be nested. The example uses the following entity:
@@ -414,9 +418,11 @@ builder => builder
 builder => builder
     .Map(e => e.Id, s => s.Id)
     .Map(e => e.OptionalBoundary, s => s.Count > 0 ? s.OptionalBoundary : null)
-```
 
-The left operand of `??` must be evaluated on the client, for example a captured variable. A column as left operand, for example `s.OptionalBoundary ?? boundary`, is not supported and throws a `NotSupportedException` ("The null-coalescing operator (??) is supported for a complex value only when its left operand is evaluated on the client, ..."). Use a conditional with a captured test instead, or insert the rows in a separate statement.
+builder => builder
+    .Map(e => e.Id, s => s.Id)
+    .Map(e => e.OptionalBoundary, s => s.OptionalBoundary ?? boundary)
+```
 
 A member access on such an expression, for example `(boundary ?? s.Boundary).Lower` as the value of the single member `e.Boundary.Lower`, is not supported. Write the conditional per member instead, for example `boundary == null ? s.Boundary.Lower : boundary.Lower`, or map the whole complex property.
 

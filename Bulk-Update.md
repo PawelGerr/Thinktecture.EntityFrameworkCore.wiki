@@ -317,6 +317,10 @@ var affectedRows = await ctx.Set<Customer>().BulkUpdateAsync(
 
 A subtree is evaluated on the client only when it contains no lambda parameter and when EF Core translates none of its members server-side (`DateTime.Now` stays server-side). The subtree is evaluated as a whole, so C# semantics hold: `nullableInt.HasValue ? 1 : 2` with a `null` `nullableInt` writes 2, and `captured == null ? 0 : captured.Count` with a `null` `captured` writes 0. A member access on a captured `null` throws an `ArgumentException` ("The member '…' of '…' cannot be read because the captured value is null. ..."), in a value selector and in the `filter`. Any other exception during the client evaluation throws an `InvalidOperationException` that names the expression and keeps the original exception as inner exception. When the test of a conditional contains no lambda parameter, the test is evaluated on the client and only the selected branch is used. The operators `&&` and `||` with such a left operand are evaluated in the same way. Therefore a null guard also protects an expression that reads a column: the filter `(e, f) => captured == null || e.Name == captured.Name` updates all rows for a `null` `captured`, and `(e, f) => captured == null ? f.Count : captured.Count + f.Count` writes the value of `f.Count`. `EF.Functions` methods are always translated to SQL. A captured query (`IQueryable`) is never executed during the translation, so a value selector such as `(e, f) => dbContext.Set<Product>().Count()` throws an `InvalidOperationException`.
 
+A comparison with `null` in the source query, in `filter` and in a value expression follows the null semantics of EF Core. For example, `s.Name == null` is translated to `IS NULL`. A comparison with a captured variable whose value is `null` is translated in the same way. The option `UseRelationalNulls` is respected. A comparison between two nullable columns, for example `e.Name == s.Name`, treats two `NULL` values as equal, as in C#, unless `UseRelationalNulls` is set. The key selectors follow the join semantics of EF Core. A single key never matches when it is `NULL`. For a composite key, a part that is `NULL` on both sides matches, unless `UseRelationalNulls` is set.
+
+On SQL Server, a collection parameter in the source query that EF Core sends as one JSON parameter is not supported. EF Core sends a JSON parameter for more than about 2,100 elements, for `ParameterTranslationMode.Parameter` and for `EF.Parameter(list)`. The executors bind parameters without the type mapping of EF Core, so such a query throws an `ArgumentException` ("No mapping exists from object type ...").
+
 ## Complex types
 
 Since version 10.6.0, the target selector of `Set` can reach a member of a [complex type](https://learn.microsoft.com/en-us/ef/core/modeling/complex-types) that is mapped with `ComplexProperty`. The complex type can be a class or a struct, and complex types can be nested.
@@ -436,9 +440,9 @@ A conditional expression (`?:`) or a null-coalescing expression (`??`) can choos
 builder => builder.Set(e => e.OptionalBoundary, (e, s) => boundary ?? s.OptionalBoundary)
 
 builder => builder.Set(e => e.OptionalBoundary, (e, s) => s.Count > 0 ? s.OptionalBoundary : e.OptionalBoundary)
-```
 
-The left operand of `??` must be evaluated on the client, for example a captured variable. A column as left operand, for example `s.OptionalBoundary ?? e.OptionalBoundary`, is not supported and throws a `NotSupportedException` ("The null-coalescing operator (??) is supported for a complex value only when its left operand is evaluated on the client, ..."). Use a conditional with a captured test instead, or update the rows in a separate statement.
+builder => builder.Set(e => e.OptionalBoundary, (e, s) => s.OptionalBoundary ?? e.OptionalBoundary)
+```
 
 A member access on such an expression, for example `(boundary ?? s.Boundary).Lower` as the value of the single member `e.Boundary.Lower`, is not supported. Write the conditional per member instead, for example `boundary == null ? s.Boundary.Lower : boundary.Lower`, or set the whole complex property.
 
