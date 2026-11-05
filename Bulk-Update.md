@@ -319,7 +319,7 @@ A subtree is evaluated on the client only when it contains no lambda parameter a
 
 A comparison with `null` in the source query, in `filter` and in a value expression follows the null semantics of EF Core. For example, `s.Name == null` is translated to `IS NULL`. A comparison with a captured variable whose value is `null` is translated in the same way. The option `UseRelationalNulls` is respected. A comparison between two nullable columns, for example `e.Name == s.Name`, treats two `NULL` values as equal, as in C#, unless `UseRelationalNulls` is set. The key selectors follow the join semantics of EF Core. A single key never matches when it is `NULL`. For a composite key, a part that is `NULL` on both sides matches, unless `UseRelationalNulls` is set.
 
-On SQL Server, a collection parameter in the source query that EF Core sends as one JSON parameter is not supported. EF Core sends a JSON parameter for more than about 2,100 elements, for `ParameterTranslationMode.Parameter` and for `EF.Parameter(list)`. The executors bind parameters without the type mapping of EF Core, so such a query throws an `ArgumentException` ("No mapping exists from object type ...").
+The parameters of the source query are bound with the type mappings of EF Core. Therefore the source query can compare a property with a value converter to a captured value. It can be a `FromSqlRaw` or `FromSqlInterpolated` query with arguments. It can use a collection parameter in every translation mode, including the JSON parameter that SQL Server uses for `EF.Parameter(list)`, for `ParameterTranslationMode.Parameter` and for more than about 2,100 elements.
 
 ## Complex types
 
