@@ -261,6 +261,8 @@ var affectedRows = await ctx.Set<ArchivedCustomer>().BulkInsertAsync(
 
 Value selectors support constants, captured variables, static members (e.g. smart-enum values like `Status.Published`), and arithmetic expressions in addition to source property access. A value selector that is evaluated completely on the client is bound as an auto-generated SQL parameter (named `__insert_const_0`, `__insert_const_1`, etc.), for example a constant, a captured variable, a static member, `captured == null ? 0 : captured.Count` or a `new` expression. A constant inside a larger expression is rendered as a SQL literal. Every subtree of the value selector that does not depend on the lambda parameter is evaluated once on the client, for example a method call on a captured value such as `captured.Name.Trim()`. Other expressions are translated to SQL by EF Core. Values of types with a value converter on the target property (e.g. smart enums) are converted using that converter.
 
+The same source column or expression can be mapped to several target columns, for example `.Map(e => e.Count, f => f.Count).Map(e => e.Backup, f => f.Count)`. Every target column gets its own item in the SELECT list.
+
 ```csharp
 // Map a column to a constant value
 var affectedRows = await ctx.Set<Customer>().BulkInsertAsync(
