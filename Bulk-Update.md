@@ -426,7 +426,7 @@ A value from the source copies the member columns as they are, without a `CASE` 
 builder => builder.Set(e => e.OptionalBoundary, (e, s) => s.OptionalBoundary)
 ```
 
-A captured variable or a `new` expression is evaluated once on the client. When the value is `null`, every member column gets `NULL`:
+A captured variable, a `new` expression or a captured collection with a lambda (`boundaries.FirstOrDefault(b => b.Upper == 5)`) is evaluated once on the client. When the value is `null`, every member column gets `NULL`:
 
 ```csharp
 BoundaryValueObject? boundary = null; // or a value
