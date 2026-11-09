@@ -402,7 +402,7 @@ builder => builder
     .Map(e => e.OptionalBoundary, s => s.OptionalBoundary)
 ```
 
-A captured variable, a `new` expression or a captured collection with a lambda (`boundaries.FirstOrDefault(b => b.Upper == 5)`) is evaluated once on the client. When the value is `null`, every member column gets `NULL`:
+A captured variable, a `new` expression or a captured collection with a lambda (`boundaries.FirstOrDefault(b => b.Upper == 5)`) is evaluated on the client once per member column, so the expression must return the same value on every call. When the value is `null`, every member column gets `NULL`:
 
 ```csharp
 BoundaryValueObject? boundary = null; // or a value
