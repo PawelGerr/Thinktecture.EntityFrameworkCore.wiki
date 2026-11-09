@@ -263,6 +263,8 @@ Value selectors support constants, captured variables, static members (e.g. smar
 
 The same source column or expression can be mapped to several target columns, for example `.Map(e => e.Count, f => f.Count).Map(e => e.Backup, f => f.Count)`. Every target column gets its own item in the SELECT list.
 
+A source query with `Distinct()` keeps all of its distinct rows: the source is wrapped in a subquery (`SELECT ... FROM (SELECT DISTINCT ...) AS t`), as EF Core does for a projection after `Distinct()`.
+
 ```csharp
 // Map a column to a constant value
 var affectedRows = await ctx.Set<Customer>().BulkInsertAsync(
