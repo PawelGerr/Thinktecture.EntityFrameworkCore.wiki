@@ -521,7 +521,7 @@ var affectedRows = await ctx.Set<Customer>().BulkUpdateAsync(
 // new SqliteBulkUpdateFromQueryOptions { TableNameProvider = IBulkOperationTableNameProvider.ForRootEntity("ArchiveCustomers") }
 ```
 
-`TableNameProvider` defaults to `IBulkOperationTableNameProvider.Default`, which resolves the table name and the schema from the EF Core model. The provider is called for the target entity type only. `schema == null` means that no schema is emitted, so the database uses its default schema. The options `TableName` and `Schema` are obsolete, see [Table override](#table-override).
+`TableNameProvider` defaults to `IBulkOperationTableNameProvider.Default`, which resolves the table name and the schema from the EF Core model. The provider is called for the target entity type only. Only the target table is redirected. The source query keeps reading the tables of the EF Core model, also when it reads the model table of the target entity, for example when an archive table is filled from its model table. The target parameter of the `filter` and of the value expressions refers to the row of the override table. `schema == null` means that no schema is emitted, so the database uses its default schema. The options `TableName` and `Schema` are obsolete, see [Table override](#table-override).
 
 ## Generated SQL by provider
 
