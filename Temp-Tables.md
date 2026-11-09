@@ -102,6 +102,8 @@ public class DemoDbContext : DbContext
 ```
 
 
+A value converter configured on the column (for example `builder.Property(e => e.Column1).HasConversion<MyConverter>()`) is applied when the values are inserted with `BulkInsertValuesIntoTempTableAsync` and when they are read through `Query`, in the same way as for the properties of an entity.
+
 # Usage
 
 > Remarks: The database connection is opened before creation of a temp table automatically. The connection must stay open the whole time because a temp table becomes inaccessible after the connection is closed.
