@@ -56,6 +56,8 @@ migrationBuilder.CreateIndex("IX_OrderItems_ProductId", "OrderItems", "ProductId
 
 On **SQL Server**, the implementation of `IMigrationsSqlGenerator` will be replaced by `ThinktectureSqlServerMigrationsSqlGenerator` (derives from `SqlServerMigrationsSqlGenerator`).
 
+On **SQL Server**, `CreateIndex(...).IfNotExists()` and `DropIndex(...).IfExists()` throw a `NotSupportedException` for a full-text index, because a full-text index cannot be found by its name. An index statement that SQL Server runs outside of a transaction (e.g. a vector index or an index of a memory-optimized table) still runs outside of a transaction when it is wrapped in the check.
+
 On **PostgreSQL**, the implementation uses `ThinktectureNpgsqlMigrationsSqlGenerator` (derives from `NpgsqlMigrationsSqlGenerator`). Because PostgreSQL does not offer `IF [NOT] EXISTS` for every DDL operation (e.g. `ADD CONSTRAINT`), each operation is wrapped in a PL/pgSQL block that performs an explicit catalog existence check before running the DDL, e.g.:
 
 ```sql

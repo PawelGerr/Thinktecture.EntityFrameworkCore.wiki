@@ -25,9 +25,6 @@
 ## Best Practices
 * [DbContext Lifetime and Change-Tracking](DbContext-Lifetime-and-Change-Tracking)
 
-## Integration Testing
-* [Isolation of tests](Isolation-of-tests) [DEPRECATED]
-
 ## Extensibility
 * [Adding custom IRelationalTypeMappingSourcePlugin](Adding-custom-IRelationalTypeMappingSourcePlugin)
 * [Adding custom IEvaluatableExpressionFilter](Adding-custom-IEvaluatableExpressionFilter)
