@@ -16,7 +16,7 @@ Enables the usage of window functions in Entity Framework Core queries.
 | `MIN` | Yes | Yes | Yes | No |
 | `MAX` | Yes | Yes | Yes | No |
 
-MySQL supports window functions from version 8.0 on. The registration throws an `InvalidOperationException` when the configured server version is older.
+MySQL supports window functions from version 8.0 on. When the configured server version is older, the first use of the `DbContext` throws an `InvalidOperationException`.
 
 # Usage
 ## 1. Activate the window functions support
@@ -129,7 +129,7 @@ The bucket count can be a constant or a captured variable; it is emitted as a SQ
 
 > **SQL Server** requires `ORDER BY` (per T-SQL spec) — the API enforces this; every overload takes a `WindowFunctionOrderByClause` as the last argument.
 >
-> **PostgreSQL**, **MySQL** and **SQLite** allow omitting `ORDER BY` — overloads exist with and without it.
+> **PostgreSQL**, **MySQL** and **SQLite** allow omitting `ORDER BY`. Overloads exist with and without it.
 >
 > Up to 5 PARTITION BY columns are supported.
 

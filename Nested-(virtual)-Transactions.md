@@ -7,7 +7,7 @@ If `BeginTransaction` is called with an `IsolationLevel` to create a *child tran
 
 > **MySQL:** a root transaction that is started without an isolation level runs with `REPEATABLE READ`, the default of MySQL. MySqlConnector reports its level as `Unspecified`, so the library treats `Unspecified` as `RepeatableRead` when it checks the level of a child transaction. A child transaction with `ReadCommitted` or `RepeatableRead` is therefore allowed under such a root.
 
-> On **all providers** (SQL Server, PostgreSQL, MySQL, SQLite) child transactions are *virtual*: they are tracked in-memory only and are **not** mapped to database `SAVEPOINT`s. Just the *root transaction* maps to a real database transaction, so a child cannot be independently rolled back at the database level — completing any child with anything other than `Commit` causes the whole root transaction to be rolled back. If you need true partial rollback, use EF Core's manual savepoint API (`CreateSavepoint`/`RollbackToSavepoint`) explicitly.
+> On **all providers** (SQL Server, PostgreSQL, MySQL, SQLite) child transactions are *virtual*: they are tracked in-memory only and are **not** mapped to database `SAVEPOINT`s. Just the *root transaction* maps to a real database transaction, so a child cannot be independently rolled back at the database level. Completing any child with anything other than `Commit` causes the whole root transaction to be rolled back. If you need true partial rollback, use EF Core's manual savepoint API (`CreateSavepoint`/`RollbackToSavepoint`) explicitly.
 
 # Usage
 ## 1. Activate the support for nested transactions

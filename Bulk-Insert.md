@@ -242,12 +242,12 @@ await ctx.BulkInsertAsync(customersToInsert, options);
 **Bulk copy.** `AddBulkOperationSupport(useBulkCopy: true)` uses `MySqlBulkCopy` (`LOAD DATA LOCAL INFILE`). The rows are streamed to the server; they are not buffered in memory.
 
 * The connection string needs `AllowLoadLocalInfile=true`, otherwise the operation throws a `NotSupportedException` before it sends data. The server needs `local_infile=ON`, which is `OFF` by default.
-* `LOAD DATA LOCAL` turns errors into warnings and drops or changes the affected rows. Therefore the operation throws an `InvalidOperationException` ("MySqlBulkCopy inserted n of m rows. ...") for every warning of the level `Warning` or `Error` and when the number of inserted rows differs from the number of read rows. Rows that MySQL inserted before the error stay in the table unless a transaction is rolled back. A warning of the level `Note`, for example the rounding of a decimal to the scale of the column, is ignored, because the INSERT path accepts the same value.
-* A duplicate key raises a `MySqlException` with the message "... only n were inserted", not error 1062.
+* `LOAD DATA LOCAL` turns errors into warnings and drops or changes the affected rows. Therefore the operation throws an `InvalidOperationException` ("MySqlBulkCopy inserted n of m rows. ...") for every warning of the level `Warning` or `Error` and when the number of inserted rows differs from the number of read rows. Inside a transaction of the caller, the rows that MySQL inserted before the error stay in that transaction until the caller rolls it back. Without a transaction of the caller, the library rolls back its own transaction. A warning of the level `Note`, for example the rounding of a decimal to the scale of the column, is ignored, because the INSERT path accepts the same value.
+* A duplicate key raises a `MySqlException` with the message "... only n was inserted" or "... only n were inserted", not error 1062.
 * An exception of the source collection during streaming arrives as a `MySqlException` "Error during LOAD DATA LOCAL INFILE". The original exception is its `InnerException`.
 * A column of the type `YEAR` throws a `NotSupportedException`.
 
-**Transactions.** When the caller has no transaction, bulk insert, bulk update and bulk upsert start their own transaction, so a failing statement leaves no rows of the operation behind. Inside a transaction of the caller, also inside an ambient `TransactionScope`, the operations use that transaction.
+**Transactions.** When the caller has no transaction, bulk insert, bulk update and bulk upsert start their own transaction. When a statement fails, the library rolls back this transaction, so no row of the operation stays in the table. Inside a transaction of the caller, also inside an ambient `TransactionScope`, the operations use that transaction.
 
 **Packet size.** The library does not estimate `max_allowed_packet` (64 MB by default). A statement that is larger fails with the error of MySqlConnector. Reduce `MaxParametersPerStatement` or raise `max_allowed_packet` in this case.
 
@@ -357,6 +357,8 @@ A subtree is evaluated on the client only when it does not use the lambda parame
 A comparison with `null` in the source query and in a value expression follows the null semantics of EF Core. For example, `s.Name == null` is translated to `IS NULL`. A comparison with a captured variable whose value is `null` is translated in the same way. The option `UseRelationalNulls` is respected. A value selector whose client value is `null` is rendered as the literal `NULL` instead of a parameter. A comparison between two nullable columns treats two `NULL` values as equal, as in C#, unless `UseRelationalNulls` is set.
 
 The parameters of the source query are bound with the type mappings of EF Core. Therefore the source query can compare a property with a value converter to a captured value. It can be a `FromSqlRaw` or `FromSql` query with arguments. It can use a collection parameter in every translation mode, including the JSON parameter that SQL Server uses for `EF.Parameter(list)`, for `ParameterTranslationMode.Parameter` and for more than about 2,100 elements.
+
+On MySQL, the provider Microting.EntityFrameworkCore.MySql (version 10.0.14) cannot translate `EF.Parameter(list)`. Without `EnablePrimitiveCollectionsSupport()` the query fails with "... Primitive collections support has not been enabled.". With it, the query fails with "Expression '@ids' in the SQL tree does not have a type mapping assigned.". A plain EF Core query fails in the same way. Use a captured list or a [collection parameter](Collection-Parameters-(temp-tables-light)) instead.
 
 ### Complex types
 

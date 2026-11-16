@@ -235,6 +235,7 @@ DROP TEMPORARY TABLE IF EXISTS `Customers_1`;
 ```
 
 * The staging table copies type, charset, collation and NOT NULL of the target columns, so the values are converted and the keys are compared in the same way as in the target table. The column `__ord` is the primary key, because the server setting `sql_require_primary_key=ON` demands a primary key also for temporary tables.
+* The `UPDATE` (and the `DELETE` of the upsert) carries the hint `/*+ SET_VAR(sql_safe_updates = 0) */`, because MySQL rejects these statements with error 1175 when the session uses `sql_safe_updates=ON`. MySQL supports this hint from version 8.0.3 on. MariaDB and older MySQL versions do not support it, so there the statements can fail with error 1175 when `sql_safe_updates` is `ON`. This case is not tested.
 * The insert path of the registration fills the staging table, see [MySQL-specific options](Bulk-Insert#mysql-specific-options). `MySqlBulkUpdateOptions.MaxParametersPerStatement` and `CommandTimeout` apply to the operation.
 * The return value is the number of matched rows, also of rows whose values do not change. The MySQL provider always uses `UseAffectedRows=False`, so this rule holds for every connection.
 * The operation throws an `ArgumentException` when no column besides the key columns is left to update.
@@ -243,11 +244,11 @@ DROP TEMPORARY TABLE IF EXISTS `Customers_1`;
 Duplicate keys in the input:
 
 * The index `UNIQUE (keys)` rejects two entities with the same key with error 1062.
-* The index does not detect duplicates when a key column is NULL (NULL values are distinct in a unique index) or when a key column has a TEXT, BLOB or JSON type (MySQL cannot index such a column without a prefix length, so the staging table has no key index). For such duplicates the result follows MySQL.
-* With `useBulkCopy: true`, a duplicate key raises a `MySqlException` "... only n were inserted" instead of error 1062.
+* The index does not detect duplicates when a key column is NULL (NULL values are distinct in a unique index) or when a key column has a TEXT, BLOB or JSON type (MySQL cannot index such a column without a prefix length, so the staging table has no key index). For such duplicates, MySQL updates the target row only once and counts it once in the return value. The row gets the values of one of the duplicates. MySQL does not document which one. In a probe with MySQL 8.4 it was the first duplicate in the input order, but do not rely on this order.
+* With `useBulkCopy: true`, a duplicate key raises a `MySqlException` "... only n was inserted" or "... only n were inserted" instead of error 1062.
 * A key that is wider than 3,072 bytes fails with error 1071 from the key index.
 
-XA transactions: inside a `TransactionScope` with `UseXaTransactions=true` (the default of MySqlConnector), MySQL rejects `CREATE TEMPORARY TABLE` with error 4091 as long as the server setting `xa_detach_on_prepare` is `ON` (the default). The operation throws a `NotSupportedException` with the `MySqlException` as inner exception. Use one of these ways out:
+XA transactions: inside a `TransactionScope` with `UseXaTransactions=true` (the default of MySqlConnector), MySQL rejects `CREATE TEMPORARY TABLE` with error 4091 as long as the server setting `xa_detach_on_prepare` is `ON` (the default). The operation throws a `NotSupportedException` with the `MySqlException` as inner exception. Use one of these alternatives:
 
 * Set `UseXaTransactions=false` in the connection string.
 * Use a transaction of the `DbContext` (`ctx.Database.BeginTransactionAsync()`) instead of a `TransactionScope`.
@@ -257,7 +258,7 @@ Other limits:
 
 * The name of the staging table is the temp table name of the entity (`<table>_<n>`). An override table (`TableNameProvider`) with exactly this name fails with error 1137, and a very long table name can fail with error 1059.
 * A default expression of a staged column that references a column that is not part of the operation fails with error 1054.
-* Not tested: MariaDB, GTID with statement-based binary logging, and bulk copy into a table without insertable columns.
+* The library is not tested with MariaDB, with MySQL versions below 8.0.19, with GTID together with statement-based binary logging, and with bulk copy into a table without insertable columns.
 
 # Bulk Update from Query
 
@@ -273,7 +274,7 @@ The method joins the target table to the source subquery on specified key column
 
 ## Usage
 
-The API is the same across all four providers — only the options class differs:
+The API is the same across all four providers. Only the options class differs:
 
 ```csharp
 // Insert updated values into a temp table
@@ -374,6 +375,8 @@ A subtree is evaluated on the client only when it does not use the lambda parame
 A comparison with `null` in the source query, in `filter` and in a value expression follows the null semantics of EF Core. For example, `s.Name == null` is translated to `IS NULL`. A comparison with a captured variable whose value is `null` is translated in the same way. The option `UseRelationalNulls` is respected. A comparison between two nullable columns, for example `e.Name == s.Name`, treats two `NULL` values as equal, as in C#, unless `UseRelationalNulls` is set. The key selectors follow the join semantics of EF Core. A single key never matches when it is `NULL`. For a composite key, a part that is `NULL` on both sides matches, unless `UseRelationalNulls` is set.
 
 The parameters of the source query are bound with the type mappings of EF Core. Therefore the source query can compare a property with a value converter to a captured value. It can be a `FromSqlRaw` or `FromSql` query with arguments. It can use a collection parameter in every translation mode, including the JSON parameter that SQL Server uses for `EF.Parameter(list)`, for `ParameterTranslationMode.Parameter` and for more than about 2,100 elements.
+
+On MySQL, the provider Microting.EntityFrameworkCore.MySql (version 10.0.14) cannot translate `EF.Parameter(list)`. Without `EnablePrimitiveCollectionsSupport()` the query fails with "... Primitive collections support has not been enabled.". With it, the query fails with "Expression '@ids' in the SQL tree does not have a type mapping assigned.". A plain EF Core query fails in the same way. Use a captured list or a [collection parameter](Collection-Parameters-(temp-tables-light)) instead.
 
 ## Complex types
 

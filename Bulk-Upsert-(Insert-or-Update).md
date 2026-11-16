@@ -227,9 +227,12 @@ INSERT INTO `Customers` (`Id`, `FirstName`) SELECT s.`Id`, s.`FirstName` FROM `C
 
 * The return value is the number of matched rows of the `UPDATE` plus the number of inserted rows.
 * `PropertiesToInsert` and `PropertiesToUpdate` are independent. A column to update does not have to be inserted, and the key columns do not have to be inserted.
-* When `PropertiesToUpdate` is `null`, all properties except the key properties and the primary key are updated. Key properties are never updated. This is a deliberate difference to PostgreSQL, which also updates the primary key columns by default. An explicit `PropertiesToUpdate` may update the primary key when it is not a key property of the operation.
+* When `PropertiesToUpdate` is `null`, all properties except the key properties and the primary key are updated. Key properties are never updated. This is a deliberate difference to PostgreSQL, which sets the primary key column when `KeyProperties` is another key. An explicit `PropertiesToUpdate` may update the primary key when it is not a key property of the operation.
 * The `INSERT` keeps the input order, because InnoDB checks foreign keys row by row. Therefore a parent entity can be upserted together with its children when the parent comes first.
-* Several new entities with a generated key (for example an `AUTO_INCREMENT` id with the value 0) get generated ids. For such a key the staging table has no key index, so duplicate ids in the input are not detected.
+* The key columns need no unique index in the target table. The rows are matched by a join, like a `MERGE` on SQL Server.
+* Several new entities with a generated key (for example an `AUTO_INCREMENT` id with the value 0) get generated ids. For such a key the staging table has no key index, so duplicate ids in the input are not detected by the staging table. Duplicates of an id that exists in the target update this row only once. Duplicates of a new id other than 0 fail with error 1062 at the primary key of the target.
+* Duplicates with a `NULL` key part are not detected either. Duplicates that match an existing row update this row only once. Duplicates that match no row are all inserted, if the indexes of the target allow it.
+* When duplicates update the same row, the row gets the values of one of them, and the return value counts the row once. MySQL does not document which duplicate wins.
 * A unique violation on another index of the target raises error 1062.
 * Without a transaction of the caller, the operation runs in its own transaction.
 

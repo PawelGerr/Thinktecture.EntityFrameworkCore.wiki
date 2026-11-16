@@ -245,7 +245,7 @@ A temp table entity can contain [complex types](https://learn.microsoft.com/en-u
 
 A nullable (optional) complex property is supported as well. Its member columns are created as `NULL` columns, also when the type of a member is not nullable. A `null` value is inserted as `NULL` into every member column, and `tempTable.Query` reads such a row back as `null`. When the complex type is configured with `HasDiscriminator()`, the temp table gets the discriminator column. The bulk insert writes the discriminator value of the complex type for a non-null value and `NULL` for a `null` value. A required (non-nullable) complex property of a class type that is `null` on the entity is inserted as `NULL` into every member column, and the database rejects the value for a `NOT NULL` column.
 
-On SQL Server and PostgreSQL, a string member of a complex type gets the collation that is configured with `UseCollation`, in the same way as a string property of the entity itself.
+On SQL Server, PostgreSQL and MySQL, a string member of a complex type gets the collation that is configured with `UseCollation`, in the same way as a string property of the entity itself.
 
 ```csharp
 public readonly record struct TextPair(string WithCollation, string WithoutCollation);
@@ -425,7 +425,7 @@ await ctx.BulkUpdateAsync(entities, updateOptions);
 
 MySQL creates a temp table with `CREATE TEMPORARY TABLE`. The table belongs to the connection and is dropped with `DROP TEMPORARY TABLE IF EXISTS`.
 
-* **Charset and collation**: the string columns get the charset and the collation of the EF Core model, in the same way as the migrations of the MySQL provider write them. The model value comes from the property, the complex type member, the entity type or the model. Without a configuration, the provider default applies: charset `utf8mb4` with its default collation `utf8mb4_0900_ai_ci`. If the database tables were created by hand with another collation, configure the same collation in the model (`modelBuilder.UseCollation(...)`, or on the entity or the property). Otherwise a join or a comparison between a temp table and a regular table fails with error 1267 ("Illegal mix of collations").
+* **Charset and collation**: the string columns get the charset and the collation of the EF Core model, in the same way as the migrations of the MySQL provider write them. The model value comes from the property, the complex type member, the entity type or the model. Without a configuration, the provider default applies: charset `utf8mb4` with its default collation `utf8mb4_0900_ai_ci`. If the database tables were created manually with another collation, configure the same collation in the model (`modelBuilder.UseCollation(...)`, or on the entity or the property). Otherwise a join or a comparison between a temp table and a regular table fails with error 1267 ("Illegal mix of collations").
 * **Insert path**: the rows are inserted with the insert path of the registration (multi-row `INSERT` or `MySqlBulkCopy`), see [MySQL-specific options](Bulk-Insert#mysql-specific-options). `MySqlTempTableBulkInsertOptions` has `MaxParametersPerStatement` and `CommandTimeout`.
 * **`Advanced.UsePropertiesToInsertForTempTableCreation`** behaves as on the other providers. The default is `false`.
 * **Defaults**: a literal default value of a `TEXT`, `BLOB` or `JSON` column is written as `DEFAULT (literal)`, because MySQL accepts only an expression as default for these types.
