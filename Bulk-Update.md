@@ -1,6 +1,7 @@
 Required Nuget Package:  
 [![Thinktecture.EntityFrameworkCore.SqlServer](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.SqlServer.svg?label=Thinktecture.EntityFrameworkCore.SqlServer&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.SqlServer/)  
 [![Thinktecture.EntityFrameworkCore.PostgreSQL](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.PostgreSQL.svg?label=Thinktecture.EntityFrameworkCore.PostgreSQL&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.PostgreSQL/)
+[![Thinktecture.EntityFrameworkCore.MySql](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.MySql.svg?label=Thinktecture.EntityFrameworkCore.MySql&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.MySql/)
 [![Thinktecture.EntityFrameworkCore.Sqlite](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.Sqlite.svg?label=Thinktecture.EntityFrameworkCore.Sqlite&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.Sqlite/)
 
 Allows bulk-update of entities.
@@ -12,6 +13,7 @@ Allows bulk-update of entities.
   * [Table override](#table-override)
   * [MERGE table hints (SQL Server)](#merge-table-hints-sql-server)
   * [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-sql-server)
+  * [MySQL: staging table, result and limits](#mysql-staging-table-result-and-limits)
 * [Bulk Update from Query](#bulk-update-from-query)
   * [Usage](#usage-1)
   * [Constants, variables, and expressions](#constants-variables-and-expressions)
@@ -40,6 +42,11 @@ var services = new ServiceCollection()
                                //.UseNpgsql("conn-string", npgsqlOptions =>
                                //                          {
                                //                                npgsqlOptions.AddBulkOperationSupport();
+                               //                          })
+                               // MySQL
+                               //.UseMySql("conn-string", serverVersion, mySqlOptions =>
+                               //                          {
+                               //                                mySqlOptions.AddBulkOperationSupport();
                                //                          })
                                // SQLite
                                //.UseSqlite("conn-string", sqliteOptions =>
@@ -78,6 +85,7 @@ Use the corresponding implementation of `IBulkUpdateOptions` to configure the up
 
 * SQL Server: `SqlServerBulkUpdateOptions`
 * PostgreSQL: `NpgsqlBulkUpdateOptions`
+* MySQL: `MySqlBulkUpdateOptions`
 * SQLite: `SqliteBulkUpdateOptions`
 
 ## Update subset of properties only
@@ -114,6 +122,12 @@ var options = new NpgsqlBulkUpdateOptions
    TableNameProvider = IBulkOperationTableNameProvider.ForRootEntity("ArchiveCustomers", "archive")
 };
 
+// MySQL (no schemas, see below)
+var options = new MySqlBulkUpdateOptions
+{
+   TableNameProvider = IBulkOperationTableNameProvider.ForRootEntity("ArchiveCustomers")
+};
+
 // SQLite
 var options = new SqliteBulkUpdateOptions
 {
@@ -124,6 +138,8 @@ await ctx.BulkUpdateAsync(customersToUpdate, options);
 ```
 
 `schema == null` means that no schema is emitted, so the database uses its default schema. It does not mean the schema of the EF Core model. `IBulkOperationTableNameProvider.Default` resolves the table name and the schema from the EF Core model. `TableNameProvider` defaults to this provider.
+
+MySQL has no schemas. With the provider default `SchemaBehavior` `MySqlSchemaBehavior.Throw`, the operation throws a `NotSupportedException` before the first statement when the resolved table has a schema, also when the schema comes from the EF Core model. Set `SchemaBehavior` in `UseMySql` to `MySqlSchemaBehavior.Ignore` or `MySqlSchemaBehavior.Translate`, or remove the schema.
 
 `ForRootEntityWithDefaultSchema(tableName)` uses the given table name and keeps the schema of the EF Core model (`ToTable(name, schema)` or `HasDefaultSchema`). `ForRootEntityWithDefaultName(schema)` keeps the table name of the EF Core model and uses the given schema. A `null` schema means that no schema is emitted. Both factories throw for owned types in separate tables in the same way as `ForRootEntity`. Both factories throw for temp table entities (`ConfigureTempTableEntity`), because they have no regular table: a temp table entity has no model table name for `ForRootEntityWithDefaultName` and no defined model schema for `ForRootEntityWithDefaultSchema`. Use `ForRootEntity(tableName, schema)` for them.
 
@@ -174,7 +190,7 @@ await ctx.BulkUpdateAsync(customersToUpdate, options);
 
 * The options `TableName` and `Schema` are obsolete. They override the table of the root entity only, and a part that is `null` keeps the value of the EF Core model. They throw when the operation reaches an owned type in a separate table. Setting `TableName` or `Schema` replaces `TableNameProvider`, and setting `TableNameProvider` clears `TableName` and `Schema`. The last assignment wins. Replace `TableName = "X"` by `ForRootEntityWithDefaultSchema("X")`, `Schema = "s"` by `ForRootEntityWithDefaultName("s")`, and both options together by `ForRootEntity("X", "s")`. These replacements keep the behavior of the options, with one exception: `TableName` alone on a temp table entity uses the schema that the EF Core model returns for it (`entityType.GetSchema()`), but `ForRootEntityWithDefaultSchema` throws for it. Use `ForRootEntity(tableName, schema)` for temp table entities. `ForRootEntity("X")` drops the schema of the EF Core model.
 * The library does not wrap the writes of the root table and of the owned tables in a transaction. If the operation fails at an owned table after the root rows were written, the root rows stay in the table unless the caller started a transaction (`ctx.Database.BeginTransactionAsync()`). SQLite starts a transaction for performance when none is active, but callers should not rely on it for atomicity.
-* SQL Server and PostgreSQL bulk update do not support owned types, see [Owned Entity Types](#owned-entity-types). Therefore `TableNameProvider` is called for the root entity type only.
+* SQL Server, PostgreSQL and MySQL bulk update do not support owned types, see [Owned Entity Types](#owned-entity-types). Therefore `TableNameProvider` is called for the root entity type only.
 
 ## MERGE table hints (SQL Server)
 
@@ -206,11 +222,49 @@ var options = new SqlServerBulkUpdateOptions
 };
 ```
 
+## MySQL: staging table, result and limits
+
+MySQL stages the entities in a temporary table and updates the target with one statement:
+
+```sql
+CREATE TEMPORARY TABLE `Customers_1` (`__ord` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, UNIQUE (`Id`))
+   SELECT `Id`, `FirstName` FROM `Customers` LIMIT 0;
+-- the rows are inserted with the registered insert path (multi-row INSERT or MySqlBulkCopy)
+UPDATE /*+ SET_VAR(sql_safe_updates = 0) */ `Customers` AS d INNER JOIN `Customers_1` AS s ON d.`Id` = s.`Id` SET d.`FirstName` = s.`FirstName`;
+DROP TEMPORARY TABLE IF EXISTS `Customers_1`;
+```
+
+* The staging table copies type, charset, collation and NOT NULL of the target columns, so the values are converted and the keys are compared in the same way as in the target table. The column `__ord` is the primary key, because the server setting `sql_require_primary_key=ON` demands a primary key also for temporary tables.
+* The insert path of the registration fills the staging table, see [MySQL-specific options](Bulk-Insert#mysql-specific-options). `MySqlBulkUpdateOptions.MaxParametersPerStatement` and `CommandTimeout` apply to the operation.
+* The return value is the number of matched rows, also of rows whose values do not change. The MySQL provider always uses `UseAffectedRows=False`, so this rule holds for every connection.
+* The operation throws an `ArgumentException` when no column besides the key columns is left to update.
+* Without a transaction of the caller, the operation runs in its own transaction.
+
+Duplicate keys in the input:
+
+* The index `UNIQUE (keys)` rejects two entities with the same key with error 1062.
+* The index does not detect duplicates when a key column is NULL (NULL values are distinct in a unique index) or when a key column has a TEXT, BLOB or JSON type (MySQL cannot index such a column without a prefix length, so the staging table has no key index). For such duplicates the result follows MySQL.
+* With `useBulkCopy: true`, a duplicate key raises a `MySqlException` "... only n were inserted" instead of error 1062.
+* A key that is wider than 3,072 bytes fails with error 1071 from the key index.
+
+XA transactions: inside a `TransactionScope` with `UseXaTransactions=true` (the default of MySqlConnector), MySQL rejects `CREATE TEMPORARY TABLE` with error 4091 as long as the server setting `xa_detach_on_prepare` is `ON` (the default). The operation throws a `NotSupportedException` with the `MySqlException` as inner exception. Use one of these ways out:
+
+* Set `UseXaTransactions=false` in the connection string.
+* Use a transaction of the `DbContext` (`ctx.Database.BeginTransactionAsync()`) instead of a `TransactionScope`.
+* Set `xa_detach_on_prepare=OFF` on the server.
+
+Other limits:
+
+* The name of the staging table is the temp table name of the entity (`<table>_<n>`). An override table (`TableNameProvider`) with exactly this name fails with error 1137, and a very long table name can fail with error 1059.
+* A default expression of a staged column that references a column that is not part of the operation fails with error 1054.
+* Not tested: MariaDB, GTID with statement-based binary logging, and bulk copy into a table without insertable columns.
+
 # Bulk Update from Query
 
 Required NuGet Package (one of):
 [![Thinktecture.EntityFrameworkCore.SqlServer](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.SqlServer.svg?label=Thinktecture.EntityFrameworkCore.SqlServer&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.SqlServer/)  
 [![Thinktecture.EntityFrameworkCore.PostgreSQL](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.PostgreSQL.svg?label=Thinktecture.EntityFrameworkCore.PostgreSQL&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.PostgreSQL/)
+[![Thinktecture.EntityFrameworkCore.MySql](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.MySql.svg?label=Thinktecture.EntityFrameworkCore.MySql&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.MySql/)
 [![Thinktecture.EntityFrameworkCore.Sqlite](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.Sqlite.svg?label=Thinktecture.EntityFrameworkCore.Sqlite&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.Sqlite/)
 
 Performs a server-side `UPDATE ... FROM` using an `IQueryable<TSource>` as the data source. This avoids materializing data client-side — the source can be a temp table query, a regular `DbSet` query, or any composable LINQ query.
@@ -219,7 +273,7 @@ The method joins the target table to the source subquery on specified key column
 
 ## Usage
 
-The API is the same across all three providers — only the options class differs:
+The API is the same across all four providers — only the options class differs:
 
 ```csharp
 // Insert updated values into a temp table
@@ -517,6 +571,9 @@ var affectedRows = await ctx.Set<Customer>().BulkUpdateAsync(
 // PostgreSQL
 // new NpgsqlBulkUpdateFromQueryOptions { TableNameProvider = IBulkOperationTableNameProvider.ForRootEntity("ArchiveCustomers", "archive") }
 
+// MySQL (no schemas, see Table override)
+// new MySqlBulkUpdateFromQueryOptions { TableNameProvider = IBulkOperationTableNameProvider.ForRootEntity("ArchiveCustomers") }
+
 // SQLite
 // new SqliteBulkUpdateFromQueryOptions { TableNameProvider = IBulkOperationTableNameProvider.ForRootEntity("ArchiveCustomers") }
 ```
@@ -553,6 +610,16 @@ WHERE t."Id" = s."Id"
 ;
 ```
 
+**MySQL** uses `UPDATE ... INNER JOIN ... SET`. The source is a table or a derived table, and the `filter` becomes a `WHERE` clause:
+
+```sql
+UPDATE `Customers` AS `t`
+INNER JOIN `Customers_1` AS `t0` ON `t`.`Id` = `t0`.`Id`
+SET `t`.`FirstName` = `t0`.`FirstName`, `t`.`Score` = `t0`.`Score`
+```
+
+The MySQL statement does not use a staging table, so the XA limit of the entity-based bulk update does not apply. The return value is the number of matched rows.
+
 # Limitations
 
 ## Default values
@@ -577,12 +644,13 @@ If an entity has [shadow properties](https://docs.microsoft.com/en-us/ef/core/mo
 
 [Owned entity types](https://docs.microsoft.com/en-us/ef/core/modeling/owned-entities) are supported by SQLite only:
 
-| Owned type | SQL Server | PostgreSQL | SQLite |
-|------------|:----------:|:----------:|:------:|
-| `OwnsOne` in the table of the owner (inlined) | - | - | Y |
-| `OwnsOne` mapped to a separate table | - | - | Y |
-| `OwnsMany` (always a separate table) | - | - | Y |
+| Owned type | SQL Server | PostgreSQL | MySQL | SQLite |
+|------------|:----------:|:----------:|:-----:|:------:|
+| `OwnsOne` in the table of the owner (inlined) | - | - | - | Y |
+| `OwnsOne` mapped to a separate table | - | - | - | Y |
+| `OwnsMany` (always a separate table) | - | - | - | Y |
 
 * SQL Server and PostgreSQL throw a `NotSupportedException` ("Temp tables don't support owned entities.") for entities with owned types. The exception is thrown before the target table is written.
+* MySQL throws a `NotSupportedException` before the first statement: "MySQL bulk update and upsert do not support owned entities mapped to separate tables." for an entity with an owned type in a separate table, and "Temp tables don't support owned entities." when a property of an inlined owned type takes part in the operation.
 * SQLite updates the rows of owned types in separate tables by their primary key. The owned entities must be tracked by the `DbContext`, for example because they were loaded together with the owner, so that the values of their shadow key properties can be read.
 * SQLite needs at least one column besides the key to update in the table of the root entity. If the root entity has no other column, for example an entity that consists of a key and of owned types in separate tables only, the update fails with a syntax error.

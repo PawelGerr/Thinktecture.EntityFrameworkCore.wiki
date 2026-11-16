@@ -1,9 +1,11 @@
 Required Nuget Package:
 [![Thinktecture.EntityFrameworkCore.Relational](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.Relational.svg?label=Thinktecture.EntityFrameworkCore.Relational&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.Relational/)
 
-Changes the default schema of the `DbContext` and its `Migrations` at runtime. Works with all supported providers (SQL Server, PostgreSQL, SQLite).
+Changes the default schema of the `DbContext` and its `Migrations` at runtime. Works with all supported providers (SQL Server, PostgreSQL, MySQL, SQLite).
 
 > Note: SQLite has no concept of schemas, so the components are wired up but the feature has no practical effect there. It is meaningful on SQL Server and PostgreSQL.
+
+> Note: MySQL has no schemas either. The MySQL provider handles a schema of the model according to its option `SchemaBehavior`: `MySqlSchemaBehavior.Throw` (the default) rejects a schema, `Ignore` drops it, and `Translate` maps it into the table name. With `Throw`, the bulk operations, `TruncateTableAsync` and the query-based bulk operations of this library throw a `NotSupportedException` for a table with a schema, because the statement would otherwise address the current database. On MySQL, the schema changes the generated table names only with `SchemaBehavior` `Translate`, for example with the translator `(schema, table) => $"{schema}_{table}"`. This combination is not covered by the tests of this library.
 
 # Usage
 

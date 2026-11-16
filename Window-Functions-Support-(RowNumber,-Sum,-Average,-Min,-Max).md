@@ -1,19 +1,22 @@
 Required Nuget Package:  
 [![Thinktecture.EntityFrameworkCore.SqlServer](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.SqlServer.svg?label=Thinktecture.EntityFrameworkCore.SqlServer&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.SqlServer/)  
 [![Thinktecture.EntityFrameworkCore.PostgreSQL](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.PostgreSQL.svg?label=Thinktecture.EntityFrameworkCore.PostgreSQL&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.PostgreSQL/)  
+[![Thinktecture.EntityFrameworkCore.MySql](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.MySql.svg?label=Thinktecture.EntityFrameworkCore.MySql&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.MySql/)  
 [![Thinktecture.EntityFrameworkCore.Sqlite](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.Sqlite.svg?label=Thinktecture.EntityFrameworkCore.Sqlite&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.Sqlite/)  
 
 # Motivation
 Enables the usage of window functions in Entity Framework Core queries.
 
-| Function | SQL Server | PostgreSQL | SQLite |
-|----------|-----------|-----------|--------|
-| `ROW_NUMBER` | Yes | Yes | Yes |
-| `NTILE` | Yes | Yes | Yes |
-| `SUM` | Yes | Yes | No |
-| `AVG` | Yes | Yes | No |
-| `MIN` | Yes | Yes | No |
-| `MAX` | Yes | Yes | No |
+| Function | SQL Server | PostgreSQL | MySQL | SQLite |
+|----------|-----------|-----------|-------|--------|
+| `ROW_NUMBER` | Yes | Yes | Yes | Yes |
+| `NTILE` | Yes | Yes | Yes | Yes |
+| `SUM` | Yes | Yes | Yes | No |
+| `AVG` | Yes | Yes | Yes | No |
+| `MIN` | Yes | Yes | Yes | No |
+| `MAX` | Yes | Yes | Yes | No |
+
+MySQL supports window functions from version 8.0 on. The registration throws an `InvalidOperationException` when the configured server version is older.
 
 # Usage
 ## 1. Activate the window functions support
@@ -26,6 +29,9 @@ var services = new ServiceCollection()
                                // or PostgreSQL
                                //.UseNpgsql("conn-string",
                                //           options => options.AddWindowFunctionsSupport())
+                               // or MySQL
+                               //.UseMySql("conn-string", serverVersion,
+                               //          options => options.AddWindowFunctionsSupport())
                                // or SQLite (RowNumber and NTile)
                                //.UseSqlite("conn-string",
                                //           options => options.AddWindowFunctionsSupport())
@@ -101,9 +107,9 @@ DbContext.OrderItems.Select(o => new
 
 ### 2.3 NTILE bucketing
 
-Available on **SQL Server**, **PostgreSQL**, and **SQLite**.
+Available on **SQL Server**, **PostgreSQL**, **MySQL**, and **SQLite**.
 
-`NTILE(n)` distributes ordered rows across `n` buckets and returns the bucket number for each row. The return type is **provider-specific**: **SQL Server** returns `long` (T-SQL `NTILE` yields `bigint`), while **PostgreSQL** and **SQLite** return `int`. Make sure the receiving DTO property uses the matching type.
+`NTILE(n)` distributes ordered rows across `n` buckets and returns the bucket number for each row. The return type is **provider-specific**: **SQL Server** returns `long` (T-SQL `NTILE` yields `bigint`), while **PostgreSQL**, **MySQL** and **SQLite** return `int`. Make sure the receiving DTO property uses the matching type.
 
 ```csharp
 // SQL Server: NTILE([n]) OVER (ORDER BY [o].[Price])
@@ -123,13 +129,13 @@ The bucket count can be a constant or a captured variable; it is emitted as a SQ
 
 > **SQL Server** requires `ORDER BY` (per T-SQL spec) — the API enforces this; every overload takes a `WindowFunctionOrderByClause` as the last argument.
 >
-> **PostgreSQL** and **SQLite** allow omitting `ORDER BY` — overloads exist with and without it.
+> **PostgreSQL**, **MySQL** and **SQLite** allow omitting `ORDER BY` — overloads exist with and without it.
 >
 > Up to 5 PARTITION BY columns are supported.
 
 ### 2.4 Functions `Sum`, `Average`, `Min` and `Max` with and without `ORDER BY`
 
-Available on **SQL Server** and **PostgreSQL**.
+Available on **SQL Server**, **PostgreSQL** and **MySQL**. On MySQL, the methods support 1 to 5 PARTITION BY columns.
 
 The first parameter is a column or mathematical expression to aggregate. Afterwards we specify the columns to `PARTITION BY`.
 As the last (optional) parameter we can define an `ORDER BY` clause.
@@ -157,7 +163,11 @@ DbContext.OrderItems.Select(e => new
 > column are rewritten to `min(col::text)::uuid` / `max(col::text)::uuid` (text ordering of canonical
 > uuid strings matches uuid byte ordering, so the result is identical). No configuration or workaround
 > is required. **SQL Server** (`uniqueidentifier`) and **SQLite** (`Guid` as text/blob) support
-> `Min`/`Max` over `Guid` natively and are unaffected.
+> `Min`/`Max` over `Guid` natively and are unaffected. **MySQL** stores a `Guid` as `char(36)` by
+> default and compares it as text, so `Min`/`Max` need no rewrite.
+>
+> **MySQL note (`ROW_NUMBER`):** MySQL returns `ROW_NUMBER()` as `BIGINT UNSIGNED`. The library
+> wraps it in `CAST(ROW_NUMBER() OVER (...) AS signed)`, so the result can be read as `long`.
 
 # Examples
 

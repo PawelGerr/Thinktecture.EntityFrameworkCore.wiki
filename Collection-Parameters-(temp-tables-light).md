@@ -1,8 +1,9 @@
 Required Nuget Package:  
 [![Thinktecture.EntityFrameworkCore.SqlServer](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.SqlServer.svg?label=Thinktecture.EntityFrameworkCore.SqlServer&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.SqlServer/)  
 [![Thinktecture.EntityFrameworkCore.PostgreSQL](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.PostgreSQL.svg?label=Thinktecture.EntityFrameworkCore.PostgreSQL&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.PostgreSQL/)  
+[![Thinktecture.EntityFrameworkCore.MySql](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.MySql.svg?label=Thinktecture.EntityFrameworkCore.MySql&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.MySql/)  
 
-**SQL Server** requires JSON support (SQL Server 2016 or later, Azure SQL Database).
+**SQL Server** requires JSON support (SQL Server 2016 or later, Azure SQL Database). **MySQL** requires `JSON_TABLE` (MySQL 8.0.4 or later); the registration throws an `InvalidOperationException` for an older configured server version.
 
 Converts a collection of values or complex objects to an `IQueryable<T>`.
 
@@ -27,9 +28,14 @@ var services = new ServiceCollection()
                                //                          {
                                //                                npgsqlOptions.AddCollectionParameterSupport();
                                //                          })
+                               // MySQL
+                               //.UseMySql("conn-string", serverVersion, mySqlOptions =>
+                               //                          {
+                               //                                mySqlOptions.AddCollectionParameterSupport();
+                               //                          })
 ```
 
-`AddCollectionParameterSupport` (same signature on SQL Server and PostgreSQL) accepts a few optional arguments:
+`AddCollectionParameterSupport` (same signature on SQL Server and PostgreSQL) accepts a few optional arguments. The MySQL method has the first three arguments only; it has no `useDeferredSerialization`.
 
 ```csharp
 AddCollectionParameterSupport(
@@ -122,7 +128,7 @@ var customers = await ctx.Customers
 
 # Behind the scenes
 
-The provided values to `CreateScalarCollectionParameter` and objects to `CreateComplexCollectionParameter` are serialized to JSON using the library `System.Text.Json`. On **SQL Server** the JSON string is sent as a `SqlParameter` and processed using `OPENJSON`. On **PostgreSQL** the JSON string is processed using PostgreSQL's JSON functions.
+The provided values to `CreateScalarCollectionParameter` and objects to `CreateComplexCollectionParameter` are serialized to JSON using the library `System.Text.Json`. On **SQL Server** the JSON string is sent as a `SqlParameter` and processed using `OPENJSON`. On **PostgreSQL** the JSON string is processed using PostgreSQL's JSON functions. On **MySQL** the JSON string is processed using `JSON_TABLE`, see [MySQL specifics](#mysql-specifics).
 
 This approach usually don't require any adjustments on anything when working with **scalar values**.
 
@@ -169,3 +175,18 @@ var services = new ServiceCollection()
                                //                                npgsqlOptions.AddCollectionParameterSupport(jsonSerializerOptions);
                                //                          })
 ```
+
+# MySQL specifics
+
+MySQL reads the JSON string with `JSON_TABLE`:
+
+```sql
+SELECT `Value` FROM JSON_TABLE(@json, '$[*]' COLUMNS (`Value` int PATH '$' ERROR ON ERROR)) AS `collection` LIMIT @count
+```
+
+* `ERROR ON ERROR`: a value that does not fit the column type raises an error (for example error 3156, 3666 or 3669) instead of a `NULL`. A JSON `null` stays `NULL`. A missing property of a complex object becomes `NULL`, so a `JsonSerializerOptions` that omits `null` properties works.
+* `decimal`, `TimeSpan` and `DateTime` values are serialized as strings that MySQL can parse, because `JSON_TABLE` reads JSON numbers as `DOUBLE` and does not accept the .NET formats of `TimeSpan` and `DateTime`.
+* The JSON paths of complex objects use `PropertyNamingPolicy` and `[JsonPropertyName]` of the `JsonSerializerOptions`.
+* The string columns of `JSON_TABLE` get the charset and the collation of the EF Core model, like [temp tables](Temp-Tables#mysql-specifics). If the database tables use another collation than the model, a comparison with a table column fails with error 1267. A parameter with a `_bin` collation compares case-sensitively with a `_ci` column and cannot use the index of that column.
+* A `Guid` collection with the connection setting `GuidFormat=Binary16` raises error 3669.
+* `EF.Parameter(list)` is not supported by the MySQL provider (Microting) and fails with "Expression '@ids' in the SQL tree does not have a type mapping assigned.", also in a query without this library.

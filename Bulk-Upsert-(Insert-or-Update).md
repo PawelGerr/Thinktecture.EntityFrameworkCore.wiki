@@ -1,6 +1,7 @@
 Required Nuget Package:  
 [![Thinktecture.EntityFrameworkCore.SqlServer](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.SqlServer.svg?label=Thinktecture.EntityFrameworkCore.SqlServer&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.SqlServer/)  
 [![Thinktecture.EntityFrameworkCore.PostgreSQL](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.PostgreSQL.svg?label=Thinktecture.EntityFrameworkCore.PostgreSQL&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.PostgreSQL/)  
+[![Thinktecture.EntityFrameworkCore.MySql](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.MySql.svg?label=Thinktecture.EntityFrameworkCore.MySql&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.MySql/)  
 [![Thinktecture.EntityFrameworkCore.Sqlite](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.Sqlite.svg?label=Thinktecture.EntityFrameworkCore.Sqlite&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.Sqlite/)  
 
 Allows bulk-upsert of entities.
@@ -14,6 +15,7 @@ Allows bulk-upsert of entities.
   * [MERGE table hints (SQL Server)](#merge-table-hints-sql-server)
   * [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-sql-server)
   * [PostgreSQL: Conflict Do Nothing](#postgresql-conflict-do-nothing)
+  * [MySQL: statements, result and limits](#mysql-statements-result-and-limits)
 * [Limitations](#limitations)
 
 ## Enable bulk-upsert support
@@ -34,6 +36,11 @@ var services = new ServiceCollection()
                                //.UseNpgsql("conn-string", npgsqlOptions =>
                                //                          {
                                //                                npgsqlOptions.AddBulkOperationSupport();
+                               //                          })
+                               // MySQL
+                               //.UseMySql("conn-string", serverVersion, mySqlOptions =>
+                               //                          {
+                               //                                mySqlOptions.AddBulkOperationSupport();
                                //                          })
                                // SQLite
                                //.UseSqlite("conn-string", sqliteOptions =>
@@ -68,6 +75,7 @@ Use the corresponding implementation of `IBulkInsertOrUpdateOptions` to configur
 
 * SQL Server: `SqlServerBulkInsertOrUpdateOptions`
 * PostgreSQL: `NpgsqlBulkInsertOrUpdateOptions`
+* MySQL: `MySqlBulkInsertOrUpdateOptions`
 * SQLite: `SqliteBulkInsertOrUpdateOptions`
 
 ## Upsert subset of properties only
@@ -105,6 +113,12 @@ var options = new NpgsqlBulkInsertOrUpdateOptions
    TableNameProvider = IBulkOperationTableNameProvider.ForRootEntity("ArchiveCustomers", "archive")
 };
 
+// MySQL (no schemas, see below)
+var options = new MySqlBulkInsertOrUpdateOptions
+{
+   TableNameProvider = IBulkOperationTableNameProvider.ForRootEntity("ArchiveCustomers")
+};
+
 // SQLite
 var options = new SqliteBulkInsertOrUpdateOptions
 {
@@ -115,6 +129,8 @@ await ctx.BulkInsertOrUpdateAsync(customersToUpsert, options);
 ```
 
 `schema == null` means that no schema is emitted, so the database uses its default schema. It does not mean the schema of the EF Core model. `IBulkOperationTableNameProvider.Default` resolves the table name and the schema from the EF Core model. `TableNameProvider` defaults to this provider.
+
+MySQL has no schemas. With the provider default `SchemaBehavior` `MySqlSchemaBehavior.Throw`, the operation throws a `NotSupportedException` before the first statement when the resolved table has a schema, also when the schema comes from the EF Core model. Set `SchemaBehavior` in `UseMySql` to `MySqlSchemaBehavior.Ignore` or `MySqlSchemaBehavior.Translate`, or remove the schema.
 
 `ForRootEntityWithDefaultSchema(tableName)` uses the given table name and keeps the schema of the EF Core model (`ToTable(name, schema)` or `HasDefaultSchema`). `ForRootEntityWithDefaultName(schema)` keeps the table name of the EF Core model and uses the given schema. A `null` schema means that no schema is emitted. Both factories throw for owned types in separate tables in the same way as `ForRootEntity`. Both factories throw for temp table entities (`ConfigureTempTableEntity`), because they have no regular table: a temp table entity has no model table name for `ForRootEntityWithDefaultName` and no defined model schema for `ForRootEntityWithDefaultSchema`. Use `ForRootEntity(tableName, schema)` for them.
 
@@ -196,6 +212,34 @@ var options = new NpgsqlBulkInsertOrUpdateOptions
 await ctx.BulkInsertOrUpdateAsync(customersToUpsert, options);
 ```
 
+## MySQL: statements, result and limits
+
+MySQL stages the entities in a temporary table in the same way as the [bulk update](Bulk-Update#mysql-staging-table-result-and-limits) and then runs three statements:
+
+```sql
+-- 1. update the existing rows (skipped when no column is left to update)
+UPDATE /*+ SET_VAR(sql_safe_updates = 0) */ `Customers` AS d INNER JOIN `Customers_1` AS s ON d.`Id` = s.`Id` SET d.`FirstName` = s.`FirstName`;
+-- 2. remove the matched rows from the staging table
+DELETE /*+ SET_VAR(sql_safe_updates = 0) */ s FROM `Customers_1` AS s INNER JOIN `Customers` AS d ON d.`Id` = s.`Id`;
+-- 3. insert the remaining rows in input order
+INSERT INTO `Customers` (`Id`, `FirstName`) SELECT s.`Id`, s.`FirstName` FROM `Customers_1` AS s ORDER BY s.`__ord`;
+```
+
+* The return value is the number of matched rows of the `UPDATE` plus the number of inserted rows.
+* `PropertiesToInsert` and `PropertiesToUpdate` are independent. A column to update does not have to be inserted, and the key columns do not have to be inserted.
+* When `PropertiesToUpdate` is `null`, all properties except the key properties and the primary key are updated. Key properties are never updated. This is a deliberate difference to PostgreSQL, which also updates the primary key columns by default. An explicit `PropertiesToUpdate` may update the primary key when it is not a key property of the operation.
+* The `INSERT` keeps the input order, because InnoDB checks foreign keys row by row. Therefore a parent entity can be upserted together with its children when the parent comes first.
+* Several new entities with a generated key (for example an `AUTO_INCREMENT` id with the value 0) get generated ids. For such a key the staging table has no key index, so duplicate ids in the input are not detected.
+* A unique violation on another index of the target raises error 1062.
+* Without a transaction of the caller, the operation runs in its own transaction.
+
+Limits:
+
+* An existing row that is updated to reference a new row of the same input fails with error 1452, because the `UPDATE` runs before the `INSERT`. Upsert the referenced rows first.
+* Another session can insert a row with the same key between the `UPDATE` and the `INSERT`. The `INSERT` then fails with error 1062, like a `MERGE` without `HOLDLOCK` on SQL Server.
+* When the `INSERT` fails inside a transaction of the caller, the rows of the `UPDATE` stay changed in that transaction. Roll back the transaction to undo them.
+* Duplicate keys in the input, keys wider than 3,072 bytes, XA transactions and the other limits of the staging table are described for the [bulk update](Bulk-Update#mysql-staging-table-result-and-limits). They apply to the upsert in the same way.
+
 # Limitations
 
 ## Default values
@@ -220,12 +264,13 @@ If an entity has [shadow properties](https://docs.microsoft.com/en-us/ef/core/mo
 
 [Owned entity types](https://docs.microsoft.com/en-us/ef/core/modeling/owned-entities) are supported by SQLite only, and only if they are stored in the table of the owner:
 
-| Owned type | SQL Server | PostgreSQL | SQLite |
-|------------|:----------:|:----------:|:------:|
-| `OwnsOne` in the table of the owner (inlined) | - | - | Y |
-| `OwnsOne` mapped to a separate table | - | - | - |
-| `OwnsMany` (always a separate table) | - | - | - |
+| Owned type | SQL Server | PostgreSQL | MySQL | SQLite |
+|------------|:----------:|:----------:|:-----:|:------:|
+| `OwnsOne` in the table of the owner (inlined) | - | - | - | Y |
+| `OwnsOne` mapped to a separate table | - | - | - | - |
+| `OwnsMany` (always a separate table) | - | - | - | - |
 
 * SQL Server and PostgreSQL throw a `NotSupportedException` ("Temp tables don't support owned entities.") for entities with owned types. The exception is thrown before the target table is written.
+* MySQL throws a `NotSupportedException` before the first statement: "MySQL bulk update and upsert do not support owned entities mapped to separate tables." for an entity with an owned type in a separate table, and "Temp tables don't support owned entities." when a property of an inlined owned type takes part in the operation.
 * SQLite throws a `NotSupportedException` ("The owned type property '...' is selected for bulk-insert-or-update but there are no properties for performing the update.") when owned types in separate tables take part in the operation. The exception is thrown before the target table is written.
 * [Bulk insert](Bulk-Insert) supports owned types on all providers. To upsert such entities, insert the new entities with bulk insert and update the existing entities separately.

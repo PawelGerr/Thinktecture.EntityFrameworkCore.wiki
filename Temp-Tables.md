@@ -1,6 +1,7 @@
 Required Nuget Package:  
 [![Thinktecture.EntityFrameworkCore.SqlServer](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.SqlServer.svg?label=Thinktecture.EntityFrameworkCore.SqlServer&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.SqlServer/)  
 [![Thinktecture.EntityFrameworkCore.PostgreSQL](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.PostgreSQL.svg?label=Thinktecture.EntityFrameworkCore.PostgreSQL&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.PostgreSQL/)  
+[![Thinktecture.EntityFrameworkCore.MySql](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.MySql.svg?label=Thinktecture.EntityFrameworkCore.MySql&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.MySql/)  
 [![Thinktecture.EntityFrameworkCore.Sqlite](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.Sqlite.svg?label=Thinktecture.EntityFrameworkCore.Sqlite&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.Sqlite/)  
 
 Allows creation and bulk insert of values and complex objects into temp tables.
@@ -16,6 +17,7 @@ Allows creation and bulk insert of values and complex objects into temp tables.
   * [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-sql-server)
   * [Reuse of the temp table within the same connection](#reuse-of-the-temp-table-within-the-same-connection)
   * [Collation handling (PostgreSQL)](#collation-handling-postgresql)
+  * [MySQL specifics](#mysql-specifics)
 * [Temp Table Creation Options](#temp-table-creation-options)
 * [Recommendations](#recommendations)
 * [Limitations](#limitations)
@@ -40,6 +42,11 @@ var services = new ServiceCollection()
                                //.UseNpgsql("conn-string", npgsqlOptions =>
                                //                          {
                                //                                npgsqlOptions.AddBulkOperationSupport();
+                               //                          })
+                               // MySQL
+                               //.UseMySql("conn-string", serverVersion, mySqlOptions =>
+                               //                          {
+                               //                                mySqlOptions.AddBulkOperationSupport();
                                //                          })
                                // SQLite
                                //.UseSqlite("conn-string", sqliteOptions =>
@@ -266,6 +273,7 @@ Use the corresponding implementation of `ITempTableBulkInsertOptions` to configu
 
 * SQL Server: `SqlServerTempTableBulkInsertOptions`
 * PostgreSQL: `NpgsqlTempTableBulkInsertOptions`
+* MySQL: `MySqlTempTableBulkInsertOptions`
 * SQLite: `SqliteTempTableBulkInsertOptions`
 
 ## Temp tables with a subset of properties
@@ -412,6 +420,19 @@ var updateOptions = new NpgsqlBulkUpdateOptions
 
 await ctx.BulkUpdateAsync(entities, updateOptions);
 ```
+
+## MySQL specifics
+
+MySQL creates a temp table with `CREATE TEMPORARY TABLE`. The table belongs to the connection and is dropped with `DROP TEMPORARY TABLE IF EXISTS`.
+
+* **Charset and collation**: the string columns get the charset and the collation of the EF Core model, in the same way as the migrations of the MySQL provider write them. The model value comes from the property, the complex type member, the entity type or the model. Without a configuration, the provider default applies: charset `utf8mb4` with its default collation `utf8mb4_0900_ai_ci`. If the database tables were created by hand with another collation, configure the same collation in the model (`modelBuilder.UseCollation(...)`, or on the entity or the property). Otherwise a join or a comparison between a temp table and a regular table fails with error 1267 ("Illegal mix of collations").
+* **Insert path**: the rows are inserted with the insert path of the registration (multi-row `INSERT` or `MySqlBulkCopy`), see [MySQL-specific options](Bulk-Insert#mysql-specific-options). `MySqlTempTableBulkInsertOptions` has `MaxParametersPerStatement` and `CommandTimeout`.
+* **`Advanced.UsePropertiesToInsertForTempTableCreation`** behaves as on the other providers. The default is `false`.
+* **Defaults**: a literal default value of a `TEXT`, `BLOB` or `JSON` column is written as `DEFAULT (literal)`, because MySQL accepts only an expression as default for these types.
+* **AUTO_INCREMENT**: a temp table entity (`ConfigureTempTableEntity`) with an auto-increment property gets an `AUTO_INCREMENT` column. MySQL requires this column to be part of the primary key, otherwise the creation throws a `NotSupportedException`. A temp table of a regular entity keeps the inserted ids.
+* **One reference per statement**: MySQL cannot reference the same temp table twice in one statement. A self-join, an `EXISTS` subquery or a `UNION` over the same temp table fails with error 1137 ("Can't reopen table").
+* **XA transactions**: inside a `TransactionScope` with `UseXaTransactions=true` (the default of MySqlConnector), MySQL rejects `CREATE TEMPORARY TABLE` with error 4091 as long as the server setting `xa_detach_on_prepare` is `ON` (the default).
+* **Schema**: MySQL has no schemas. A temp table is always created in the current database.
 
 # Temp Table Creation Options
 

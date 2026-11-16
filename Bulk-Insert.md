@@ -1,6 +1,7 @@
 Required Nuget Package:  
 [![Thinktecture.EntityFrameworkCore.SqlServer](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.SqlServer.svg?label=Thinktecture.EntityFrameworkCore.SqlServer&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.SqlServer/)  
 [![Thinktecture.EntityFrameworkCore.PostgreSQL](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.PostgreSQL.svg?label=Thinktecture.EntityFrameworkCore.PostgreSQL&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.PostgreSQL/)  
+[![Thinktecture.EntityFrameworkCore.MySql](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.MySql.svg?label=Thinktecture.EntityFrameworkCore.MySql&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.MySql/)  
 [![Thinktecture.EntityFrameworkCore.Sqlite](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.Sqlite.svg?label=Thinktecture.EntityFrameworkCore.Sqlite&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.Sqlite/)  
 
 Allows bulk-insert of entities.
@@ -12,6 +13,7 @@ Allows bulk-insert of entities.
   * [Table override](#table-override)
   * [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-sql-server)
   * [PostgreSQL-specific options](#postgresql-specific-options)
+  * [MySQL-specific options](#mysql-specific-options)
 * [Bulk Insert from Query](#bulk-insert-from-query)
   * [Constants, variables, and expressions](#constants-variables-and-expressions)
   * [Complex types](#complex-types)
@@ -35,6 +37,11 @@ var services = new ServiceCollection()
                                //.UseNpgsql("conn-string", npgsqlOptions =>
                                //                          {
                                //                                npgsqlOptions.AddBulkOperationSupport();
+                               //                          })
+                               // MySQL
+                               //.UseMySql("conn-string", serverVersion, mySqlOptions =>
+                               //                          {
+                               //                                mySqlOptions.AddBulkOperationSupport();
                                //                          })
                                // SQLite
                                //.UseSqlite("conn-string", sqliteOptions =>
@@ -67,6 +74,7 @@ Use the corresponding implementation of `IBulkInsertOptions` to configure the in
 
 * SQL Server: `SqlServerBulkInsertOptions`
 * PostgreSQL: `NpgsqlBulkInsertOptions`
+* MySQL: `MySqlBulkInsertOptions`
 * SQLite: `SqliteBulkInsertOptions`
 
 ## Insert subset of properties only
@@ -102,6 +110,12 @@ var options = new NpgsqlBulkInsertOptions
    TableNameProvider = IBulkOperationTableNameProvider.ForRootEntity("ArchiveCustomers", "archive")
 };
 
+// MySQL (no schemas, see below)
+var options = new MySqlBulkInsertOptions
+{
+   TableNameProvider = IBulkOperationTableNameProvider.ForRootEntity("ArchiveCustomers")
+};
+
 // SQLite
 var options = new SqliteBulkInsertOptions
 {
@@ -112,6 +126,8 @@ await ctx.BulkInsertAsync(customersToInsert, options);
 ```
 
 `schema == null` means that no schema is emitted, so the database uses its default schema. It does not mean the schema of the EF Core model. `IBulkOperationTableNameProvider.Default` resolves the table name and the schema from the EF Core model. `TableNameProvider` defaults to this provider.
+
+MySQL has no schemas. With the provider default `SchemaBehavior` `MySqlSchemaBehavior.Throw`, every MySQL bulk operation throws a `NotSupportedException` before the first statement when the resolved table has a schema, also when the schema comes from the EF Core model. Set `SchemaBehavior` in `UseMySql` to `MySqlSchemaBehavior.Ignore` (the schema is dropped) or `MySqlSchemaBehavior.Translate` (the translator maps the schema into the table name), or remove the schema.
 
 `ForRootEntityWithDefaultSchema(tableName)` uses the given table name and keeps the schema of the EF Core model (`ToTable(name, schema)` or `HasDefaultSchema`). `ForRootEntityWithDefaultName(schema)` keeps the table name of the EF Core model and uses the given schema. A `null` schema means that no schema is emitted. Both factories throw for owned types in separate tables in the same way as `ForRootEntity`. Both factories throw for temp table entities (`ConfigureTempTableEntity`), because they have no regular table: a temp table entity has no model table name for `ForRootEntityWithDefaultName` and no defined model schema for `ForRootEntityWithDefaultSchema`. Use `ForRootEntity(tableName, schema)` for them.
 
@@ -127,7 +143,7 @@ TableNameProvider = IBulkOperationTableNameProvider.ForRootEntityWithDefaultName
 
 ### Owned types in separate tables
 
-Owned types that are mapped to their own table (`OwnsOne(...).ToTable(...)`, `OwnsMany(...)`) are written to separate tables. `ForRootEntity` throws an `InvalidOperationException` when the operation reaches such an owned type. Rows of the root table may already be written at that point. Use `IBulkOperationTableNameProvider.Create` or implement `IBulkOperationTableNameProvider` to redirect the tables of the entity and of its owned types.
+Owned types that are mapped to their own table (`OwnsOne(...).ToTable(...)`, `OwnsMany(...)`) are written to separate tables. `ForRootEntity` throws an `InvalidOperationException` when the operation reaches such an owned type. On SQL Server, PostgreSQL and SQLite, rows of the root table may already be written at that point. MySQL resolves and validates the tables of the root and of every owned type in a separate table before the first write, so it writes no row in this case. Use `IBulkOperationTableNameProvider.Create` or implement `IBulkOperationTableNameProvider` to redirect the tables of the entity and of its owned types.
 
 `Create` builds a provider from a delegate. The delegate is called for the root entity type and for every owned entity type that is mapped to a separate table. This example appends `_Archive` to the table name of the model:
 
@@ -161,7 +177,7 @@ await ctx.BulkInsertAsync(customersToInsert, options);
 ```
 
 * The options `TableName` and `Schema` are obsolete. They override the table of the root entity only, and a part that is `null` keeps the value of the EF Core model. They throw when the operation reaches an owned type in a separate table. Setting `TableName` or `Schema` replaces `TableNameProvider`, and setting `TableNameProvider` clears `TableName` and `Schema`. The last assignment wins. Replace `TableName = "X"` by `ForRootEntityWithDefaultSchema("X")`, `Schema = "s"` by `ForRootEntityWithDefaultName("s")`, and both options together by `ForRootEntity("X", "s")`. These replacements keep the behavior of the options, with one exception: `TableName` alone on a temp table entity uses the schema that the EF Core model returns for it (`entityType.GetSchema()`), but `ForRootEntityWithDefaultSchema` throws for it. Use `ForRootEntity(tableName, schema)` for temp table entities. `ForRootEntity("X")` drops the schema of the EF Core model.
-* The library does not wrap the writes of the root table and of the owned tables in a transaction. If the operation fails at an owned table after the root rows were written, the root rows stay in the table unless the caller started a transaction (`ctx.Database.BeginTransactionAsync()`). SQLite starts a transaction for performance when none is active, but callers should not rely on it for atomicity.
+* On SQL Server and PostgreSQL, the library does not wrap the writes of the root table and of the owned tables in a transaction. If the operation fails at an owned table after the root rows were written, the root rows stay in the table unless the caller started a transaction (`ctx.Database.BeginTransactionAsync()`). SQLite starts a transaction for performance when none is active, but callers should not rely on it for atomicity. MySQL starts its own transaction when the caller has none, see [MySQL-specific options](#mysql-specific-options).
 
 ## Typical SqlBulkCopy options (SQL Server)
 
@@ -193,6 +209,47 @@ var options = new NpgsqlBulkInsertOptions
 
 await ctx.BulkInsertAsync(customersToInsert, options);
 ```
+
+## MySQL-specific options
+
+The registration decides how MySQL inserts the rows. This choice applies to every insert of the bulk operations: bulk insert, temp tables, and the staging tables of [bulk update](Bulk-Update) and [bulk upsert](Bulk-Upsert-(Insert-or-Update)).
+
+```csharp
+.UseMySql("conn-string", serverVersion, mySqlOptions =>
+{
+   mySqlOptions.AddBulkOperationSupport(
+      useBulkCopy: false,                 // default: multi-row INSERT statements
+      maxParametersPerStatement: 5_000);  // default: 5,000 parameters per INSERT statement
+});
+```
+
+**Multi-row INSERT (default).** The executor sends `INSERT INTO ... VALUES (...), (...), ...` statements with parameters. The number of rows per statement is `maxParametersPerStatement` divided by the number of columns, and at least 1. The value must be between 1 and 65,535 (the limit of a prepared statement), otherwise `AddBulkOperationSupport` throws an `ArgumentOutOfRangeException`. The statement of a full batch is prepared once and executed for every full batch with new values. The last partial batch runs as a normal statement.
+
+The options of one operation can override the value of the registration:
+
+```csharp
+var options = new MySqlBulkInsertOptions
+{
+   MaxParametersPerStatement = 10_000,
+   CommandTimeout = TimeSpan.FromSeconds(60)
+};
+
+await ctx.BulkInsertAsync(customersToInsert, options);
+```
+
+`MaxParametersPerStatement` exists on `MySqlBulkInsertOptions`, `MySqlTempTableBulkInsertOptions`, `MySqlBulkUpdateOptions` and `MySqlBulkInsertOrUpdateOptions`. With bulk copy the option has no effect.
+
+**Bulk copy.** `AddBulkOperationSupport(useBulkCopy: true)` uses `MySqlBulkCopy` (`LOAD DATA LOCAL INFILE`). The rows are streamed to the server; they are not buffered in memory.
+
+* The connection string needs `AllowLoadLocalInfile=true`, otherwise the operation throws a `NotSupportedException` before it sends data. The server needs `local_infile=ON`, which is `OFF` by default.
+* `LOAD DATA LOCAL` turns errors into warnings and drops or changes the affected rows. Therefore the operation throws an `InvalidOperationException` ("MySqlBulkCopy inserted n of m rows. ...") for every warning of the level `Warning` or `Error` and when the number of inserted rows differs from the number of read rows. Rows that MySQL inserted before the error stay in the table unless a transaction is rolled back. A warning of the level `Note`, for example the rounding of a decimal to the scale of the column, is ignored, because the INSERT path accepts the same value.
+* A duplicate key raises a `MySqlException` with the message "... only n were inserted", not error 1062.
+* An exception of the source collection during streaming arrives as a `MySqlException` "Error during LOAD DATA LOCAL INFILE". The original exception is its `InnerException`.
+* A column of the type `YEAR` throws a `NotSupportedException`.
+
+**Transactions.** When the caller has no transaction, bulk insert, bulk update and bulk upsert start their own transaction, so a failing statement leaves no rows of the operation behind. Inside a transaction of the caller, also inside an ambient `TransactionScope`, the operations use that transaction.
+
+**Packet size.** The library does not estimate `max_allowed_packet` (64 MB by default). A statement that is larger fails with the error of MySqlConnector. Reduce `MaxParametersPerStatement` or raise `max_allowed_packet` in this case.
 
 # Limitations
 
@@ -449,6 +506,12 @@ var options = new NpgsqlBulkInsertFromQueryOptions
     TableNameProvider = IBulkOperationTableNameProvider.ForRootEntity("ArchiveCustomers", "archive")
 };
 
+// MySQL
+var options = new MySqlBulkInsertFromQueryOptions
+{
+    TableNameProvider = IBulkOperationTableNameProvider.ForRootEntity("ArchiveCustomers")
+};
+
 // SQLite
 var options = new SqliteBulkInsertFromQueryOptions
 {
@@ -458,11 +521,11 @@ var options = new SqliteBulkInsertFromQueryOptions
 await ctx.Set<Customer>().BulkInsertAsync(sourceQuery, mapBuilder, options);
 ```
 
-The provider is called for the target entity type only. `schema == null` means that no schema is emitted, so the database uses its default schema. The options `TableName` and `Schema` are obsolete, see [Table override](#table-override).
+The provider is called for the target entity type only. `schema == null` means that no schema is emitted, so the database uses its default schema. On MySQL, a schema follows the `SchemaBehavior` rule of [Table override](#table-override). The options `TableName` and `Schema` are obsolete, see [Table override](#table-override).
 
 ### Generated SQL
 
-All three providers generate the same structure (only identifier quoting differs):
+All four providers generate the same structure (only identifier quoting differs):
 
 ```sql
 -- SQL Server
@@ -475,6 +538,13 @@ FROM (
 -- PostgreSQL / SQLite
 INSERT INTO "Schema"."Table" ("Col1", "Col2")
 SELECT s."SrcCol1", s."SrcCol2"
+FROM (
+  <source_query>
+) AS s;
+
+-- MySQL (no schema)
+INSERT INTO `Table` (`Col1`, `Col2`)
+SELECT s.`SrcCol1`, s.`SrcCol2`
 FROM (
   <source_query>
 ) AS s;
