@@ -246,6 +246,8 @@ await ctx.BulkInsertAsync(customersToInsert, options);
 * A duplicate key raises a `MySqlException` with the message "... only n was inserted" or "... only n were inserted", not error 1062.
 * An exception of the source collection during streaming arrives as a `MySqlException` "Error during LOAD DATA LOCAL INFILE". The original exception is its `InnerException`.
 * A column of the type `YEAR` throws a `NotSupportedException`.
+* `CommandTimeout` limits the single `LOAD DATA` statement, that is the complete insert. On the default INSERT path it limits each statement.
+* When the server has `local_infile=OFF`, every call fails, and MySqlConnector keeps the data reader of the failed call, together with its entities, in memory until the process ends. The library cannot prevent this, because it can check only `AllowLoadLocalInfile` of the connection string. Enable `local_infile` on the server before you register bulk copy.
 
 **Transactions.** When the caller has no transaction, bulk insert, bulk update and bulk upsert start their own transaction. When a statement fails, the library rolls back this transaction, so no row of the operation stays in the table. Inside a transaction of the caller, also inside an ambient `TransactionScope`, the operations use that transaction.
 
@@ -357,6 +359,8 @@ A subtree is evaluated on the client only when it does not use the lambda parame
 A comparison with `null` in the source query and in a value expression follows the null semantics of EF Core. For example, `s.Name == null` is translated to `IS NULL`. A comparison with a captured variable whose value is `null` is translated in the same way. The option `UseRelationalNulls` is respected. A value selector whose client value is `null` is rendered as the literal `NULL` instead of a parameter. A comparison between two nullable columns treats two `NULL` values as equal, as in C#, unless `UseRelationalNulls` is set.
 
 The parameters of the source query are bound with the type mappings of EF Core. Therefore the source query can compare a property with a value converter to a captured value. It can be a `FromSqlRaw` or `FromSql` query with arguments. It can use a collection parameter in every translation mode, including the JSON parameter that SQL Server uses for `EF.Parameter(list)`, for `ParameterTranslationMode.Parameter` and for more than about 2,100 elements.
+
+On MySQL, a captured `TimeSpan` that is rendered as a literal is written as `TIME '[-]HH:mm:ss.ffffff'` with the total hours (at least two digits) and always six fraction digits. Therefore a negative value and a value of 24 hours or more keep their value. MySQL rounds the fraction to the precision of the column, as it does for a parameter. MySQL rejects a value outside `-838:59:59` to `838:59:59` with error 1525. A value selector that is a single captured `TimeSpan` is bound as a parameter.
 
 On MySQL, `EF.Parameter(list)` in the source query needs `EnablePrimitiveCollectionsSupport()` of the provider Microting.EntityFrameworkCore.MySql. Without it, the query fails with "... Primitive collections support has not been enabled.", also as a plain EF Core query. A captured list and a [collection parameter](Collection-Parameters-(temp-tables-light)) work without this setting.
 

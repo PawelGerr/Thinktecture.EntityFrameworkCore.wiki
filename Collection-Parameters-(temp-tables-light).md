@@ -185,7 +185,9 @@ SELECT `Value` FROM JSON_TABLE(@json, '$[*]' COLUMNS (`Value` int PATH '$' ERROR
 ```
 
 * `ERROR ON ERROR`: a value that does not fit the column type raises an error (for example error 3156, 3666 or 3669) instead of a `NULL`. A JSON `null` stays `NULL`. A missing property of a complex object becomes `NULL`, so a `JsonSerializerOptions` that omits `null` properties works.
-* `decimal`, `TimeSpan` and `DateTime` values are serialized as strings that MySQL can parse, because `JSON_TABLE` reads JSON numbers as `DOUBLE` and does not accept the .NET formats of `TimeSpan` and `DateTime`.
+* `decimal`, `TimeSpan`, `DateTime` and `DateTimeOffset` values are serialized as strings that MySQL can parse, because `JSON_TABLE` reads JSON numbers as `DOUBLE` and does not accept the .NET formats of `TimeSpan`, `DateTime` and `DateTimeOffset`.
+* A `DateTimeOffset` value is sent as its UTC date and time (`yyyy-MM-dd HH:mm:ss.ffffff`), the form in which the provider stores a `DateTimeOffset`. A comparison with a `DateTimeOffset` column therefore works in every session time zone. Fractions below one microsecond are truncated.
+* `byte[]` values are not supported in collection parameters. The JSON contains the Base64 text, which never equals a binary column.
 * The JSON paths of complex objects use `PropertyNamingPolicy` and `[JsonPropertyName]` of the `JsonSerializerOptions`.
 * The string columns of `JSON_TABLE` get the charset and the collation of the EF Core model, like [temp tables](Temp-Tables#mysql-specifics). If the database tables use another collation than the model, a comparison with a table column fails with error 1267. A parameter with a `_bin` collation compares case-sensitively with a `_ci` column and cannot use the index of that column.
 * A `Guid` collection with the connection setting `GuidFormat=Binary16` raises error 3669.

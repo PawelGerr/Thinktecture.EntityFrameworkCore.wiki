@@ -258,6 +258,7 @@ Other limits:
 
 * The name of the staging table is the temp table name of the entity (`<table>_<n>`). An override table (`TableNameProvider`) with exactly this name fails with error 1137, and a very long table name can fail with error 1059.
 * A default expression of a staged column that references a column that is not part of the operation fails with error 1054.
+* When a table with the name of the staging table already exists on the connection, for example a temp table with `DropTableOnDispose = false`, the `CREATE` fails with error 1050. The operation does not drop the existing table, because that table does not belong to the operation.
 * The library is not tested with MariaDB, with MySQL versions below 8.0.19, with GTID together with statement-based binary logging, and with bulk copy into a table without insertable columns.
 
 # Bulk Update from Query
@@ -375,6 +376,8 @@ A subtree is evaluated on the client only when it does not use the lambda parame
 A comparison with `null` in the source query, in `filter` and in a value expression follows the null semantics of EF Core. For example, `s.Name == null` is translated to `IS NULL`. A comparison with a captured variable whose value is `null` is translated in the same way. The option `UseRelationalNulls` is respected. A comparison between two nullable columns, for example `e.Name == s.Name`, treats two `NULL` values as equal, as in C#, unless `UseRelationalNulls` is set. The key selectors follow the join semantics of EF Core. A single key never matches when it is `NULL`. For a composite key, a part that is `NULL` on both sides matches, unless `UseRelationalNulls` is set.
 
 The parameters of the source query are bound with the type mappings of EF Core. Therefore the source query can compare a property with a value converter to a captured value. It can be a `FromSqlRaw` or `FromSql` query with arguments. It can use a collection parameter in every translation mode, including the JSON parameter that SQL Server uses for `EF.Parameter(list)`, for `ParameterTranslationMode.Parameter` and for more than about 2,100 elements.
+
+On MySQL, a captured `TimeSpan` is written as `TIME '[-]HH:mm:ss.ffffff'` with the total hours (at least two digits) and always six fraction digits. Therefore a negative value and a value of 24 hours or more keep their value. MySQL rounds the fraction to the precision of the column, as it does for a parameter. MySQL rejects a value outside `-838:59:59` to `838:59:59` with error 1525.
 
 On MySQL, `EF.Parameter(list)` in the source query needs `EnablePrimitiveCollectionsSupport()` of the provider Microting.EntityFrameworkCore.MySql. Without it, the query fails with "... Primitive collections support has not been enabled.", also as a plain EF Core query. A captured list and a [collection parameter](Collection-Parameters-(temp-tables-light)) work without this setting.
 
