@@ -225,7 +225,7 @@ The registration decides how MySQL inserts the rows. This choice applies to ever
 
 **Multi-row INSERT (default).** The executor sends `INSERT INTO ... VALUES (...), (...), ...` statements with parameters. The number of rows per statement is `maxParametersPerStatement` divided by the number of columns, and at least 1. The value must be between 1 and 65,535 (the limit of a prepared statement), otherwise `AddBulkOperationSupport` throws an `ArgumentOutOfRangeException`. The statement of a full batch is prepared once and executed for every full batch with new values. The last partial batch runs as a normal statement.
 
-MySqlConnector keeps a prepared statement on the connection until the connection is reset or closed. With `ConnectionReset=true` (the default), the statements are released when the connection returns to the pool. On a connection that stays open for a long time, or with `ConnectionReset=false`, many bulk inserts into tables with different names can reach the server limit `max_prepared_stmt_count` (16,382 by default, error 1461).
+MySqlConnector keeps a prepared statement on the connection until the connection is reset or closed. With `ConnectionReset=true` (the default), MySqlConnector releases the statements when the pooled connection is opened again. An idle connection in the pool keeps its statements until then or until it is closed. On a connection that stays open for a long time, or with `ConnectionReset=false`, many bulk inserts into tables with different names can reach the server limit `max_prepared_stmt_count` (16,382 by default, error 1461).
 
 The options of one operation can override the value of the registration:
 
