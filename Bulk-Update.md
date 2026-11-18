@@ -376,7 +376,7 @@ A comparison with `null` in the source query, in `filter` and in a value express
 
 The parameters of the source query are bound with the type mappings of EF Core. Therefore the source query can compare a property with a value converter to a captured value. It can be a `FromSqlRaw` or `FromSql` query with arguments. It can use a collection parameter in every translation mode, including the JSON parameter that SQL Server uses for `EF.Parameter(list)`, for `ParameterTranslationMode.Parameter` and for more than about 2,100 elements.
 
-On MySQL, the provider Microting.EntityFrameworkCore.MySql (version 10.0.14) cannot translate `EF.Parameter(list)`. Without `EnablePrimitiveCollectionsSupport()` the query fails with "... Primitive collections support has not been enabled.". With it, the query fails with "Expression '@ids' in the SQL tree does not have a type mapping assigned.". A plain EF Core query fails in the same way. Use a captured list or a [collection parameter](Collection-Parameters-(temp-tables-light)) instead.
+On MySQL, `EF.Parameter(list)` in the source query needs `EnablePrimitiveCollectionsSupport()` of the provider Microting.EntityFrameworkCore.MySql. Without it, the query fails with "... Primitive collections support has not been enabled.", also as a plain EF Core query. A captured list and a [collection parameter](Collection-Parameters-(temp-tables-light)) work without this setting.
 
 ## Complex types
 
