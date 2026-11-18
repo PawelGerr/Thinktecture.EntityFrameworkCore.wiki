@@ -626,6 +626,8 @@ SET `t`.`FirstName` = `t0`.`FirstName`, `t`.`Score` = `t0`.`Score`
 
 The MySQL statement does not use a staging table, so the XA limit of the entity-based bulk update does not apply. The return value is the number of matched rows.
 
+On MySQL, a source query over the target table must not contain a subquery on the target table, for example `ctx.Customers.Where(c => ctx.Customers.Any(o => o.Score > c.Score))`. MySQL merges the source into the `UPDATE` statement and then rejects the statement with error 1093 ("You can't specify target table ... for update in FROM clause"). A source over the target table without such a subquery works.
+
 # Limitations
 
 ## Default values
