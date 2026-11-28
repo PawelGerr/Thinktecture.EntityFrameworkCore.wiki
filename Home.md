@@ -27,6 +27,7 @@ These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/
 * [Bulk-Insert](Bulk-Insert) (SQL Server, PostgreSQL, MySQL, SQLite)
 * [Bulk-Update](Bulk-Update) (SQL Server, PostgreSQL, MySQL, SQLite)
 * [Bulk-Upsert (Insert-or-Update)](Bulk-Upsert-(Insert-or-Update)) (SQL Server, PostgreSQL, MySQL, SQLite)
+* [Entity Inheritance (TPH) in bulk operations and temp tables](Entity-Inheritance-(TPH)) (SQL Server, PostgreSQL, MySQL, SQLite)
 * [Truncate Tables](Truncate-Tables) (SQL Server, PostgreSQL, MySQL, SQLite)
 * [Bulk Update from Query](Bulk-Update#bulk-update-from-query) (SQL Server, PostgreSQL, MySQL, SQLite)
 * [Bulk Insert from Query](Bulk-Insert#bulk-insert-from-query) (SQL Server, PostgreSQL, MySQL, SQLite)

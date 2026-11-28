@@ -3,6 +3,7 @@
 * [Bulk-Insert](Bulk-Insert)
 * [Bulk-Update](Bulk-Update)
 * [Bulk-Upsert (Insert-or-Update)](Bulk-Upsert-(Insert-or-Update))
+* [Entity Inheritance (TPH) (SQL Server, PostgreSQL, MySQL, SQLite)](Entity-Inheritance-(TPH))
 * [Truncate Tables](Truncate-Tables)
   * [Bulk Update from Query](Bulk-Update#bulk-update-from-query)
   * [Bulk Insert from Query](Bulk-Insert#bulk-insert-from-query)
