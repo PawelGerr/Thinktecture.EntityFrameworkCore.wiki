@@ -453,6 +453,35 @@ Provider-specific additions:
 * **SQL Server** (`SqlServerTempTableCreationOptions`): `UseDefaultDatabaseCollation` — adds `COLLATE database_default` to string columns.
 * **PostgreSQL** (`NpgsqlTempTableCreationOptions`): `SplitCollationComponents` — controls collation string escaping (see [Collation handling](#collation-handling-postgresql)).
 
+# Table-per-hierarchy (TPH)
+
+`BulkInsertIntoTempTableAsync` and `CreateTempTableAsync` support regular entity types that are mapped with [table-per-hierarchy (TPH)](https://learn.microsoft.com/en-us/ef/core/modeling/inheritance#table-per-hierarchy-and-discriminator-configuration). A collection that is typed as the base type can contain instances of all types of the hierarchy, and `tempTable.Query` reads every row back as its own type.
+
+```csharp
+// "Circle" and "Rectangle" derive from "Shape"
+List<Shape> shapes =
+[
+   new Circle { Id = Guid.NewGuid(), Name = "c1", Radius = 3 },
+   new Rectangle { Id = Guid.NewGuid(), Name = "r1", Width = 4, Height = 5 }
+];
+
+await using var tempTable = await ctx.BulkInsertIntoTempTableAsync(shapes);
+
+// returns a "Circle" and a "Rectangle"
+List<Shape> loaded = await tempTable.Query.ToListAsync();
+```
+
+The following rules apply:
+
+* **Columns:** The temp table has the columns of the type of the collection, of its base types and of its derived types, and the discriminator. Two sibling types can map a property to the same column. Such a shared column appears once, and every row writes the property of its own type. A column that the type of a row does not have gets `NULL`. For a collection that is typed as a derived type, `tempTable.Query` filters on the discriminator, as every EF Core query does.
+* **Discriminator:** The discriminator is always part of the temp table and is always written, also when `PropertiesToInsert` does not name it and with `UsePropertiesToInsertForTempTableCreation = true`. Its value is the value that the model configures for the type of the row; the value of a CLR discriminator property is never read. `Exclude` of a CLR discriminator property throws an `InvalidOperationException`.
+* **Subset of columns:** With `UsePropertiesToInsertForTempTableCreation = true`, the temp table has the selected columns and the discriminator. `tempTable.Query` then has the same limits as for every other subset of columns.
+* **Selecting columns:** `IEntityPropertiesProvider.Include` and `IEntityPropertiesProvider.Exclude` accept a member of a derived type through a cast, for example `s => ((Circle)s).Radius`. A cast member in the primary key of the temp table (`IPrimaryKeyPropertiesProvider`) throws a `NotSupportedException`.
+* **Names:** All types of one hierarchy share one sequence of temp table names. Therefore two temp tables of two types of one hierarchy get different names on one connection.
+* **Invalid rows:** An entity whose type is not a concrete type of the collection type throws an `InvalidOperationException`. The type is checked while the rows are sent. Therefore an invalid row in the middle of the input fails after the earlier rows were sent, with the atomicity of every other exception of the source.
+* **Owned types:** Temp tables do not support owned types (see [Owned Entity Types](#owned-entity-types)). The owned types of the base types of the collection type count as well, so a temp table of a derived type with an owned type on a base type throws a `NotSupportedException`. An owned type that is declared on a derived type throws a `NotSupportedException` as well.
+* **Other inheritance mappings:** Only TPH is supported. Temp tables have no special handling and no check for table-per-type (TPT) and table-per-concrete-type (TPC) mappings.
+
 # Recommendations
 
 * Use keyless entities for temp tables, otherwise EF enables change tracking. To prevent unexpected behavior, the temp table query (i.e. `IQueryable<T>`) will come with `AsNoTracking()`.

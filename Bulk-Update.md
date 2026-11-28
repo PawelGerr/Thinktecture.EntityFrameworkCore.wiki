@@ -261,6 +261,37 @@ Other limits:
 * When a table with the name of the staging table already exists on the connection, for example a temp table with `DropTableOnDispose = false`, the `CREATE` fails with error 1050. The operation does not drop the existing table, because that table does not belong to the operation.
 * The library is not tested with MariaDB, with MySQL versions below 8.0.19, with GTID together with statement-based binary logging, and with bulk copy into a table without insertable columns.
 
+# Table-per-hierarchy (TPH)
+
+Bulk update supports entity types that are mapped with [table-per-hierarchy (TPH)](https://learn.microsoft.com/en-us/ef/core/modeling/inheritance#table-per-hierarchy-and-discriminator-configuration). A collection that is typed as the base type can contain instances of all types of the hierarchy. The entities do not need to be attached to the `DbContext`.
+
+```csharp
+// "Circle" and "Rectangle" derive from "Shape"
+List<Shape> shapes =
+[
+   new Circle { Id = circleId, Name = "c1", Radius = 5 },
+   new Rectangle { Id = rectangleId, Name = "r1", Width = 6, Height = 7 }
+];
+
+// updates the columns of all types of the hierarchy, but not the discriminator
+await ctx.BulkUpdateAsync(shapes);
+
+// a member of a derived type is selected through a cast
+await ctx.BulkUpdateAsync(shapes, propertiesToUpdate: s => new { s.Name, ((Circle)s).Radius });
+```
+
+The following rules apply:
+
+* **Columns:** A full update sets all columns of the type of the collection, of its base types and of its derived types, except the key columns and the discriminator. A partial update (`PropertiesToUpdate`) sets the selected columns only. In both cases, a column that the type of a row does not have is set to `NULL`. Two sibling types can map a property to the same column. Such a shared column is set once, and every row writes the property of its own type.
+* **Type of a row:** The type of every entity is resolved like `SaveChanges` does it. It is the entity type of the CLR type, or of the nearest CLR base class that is mapped.
+* **Discriminator:** The discriminator is never updated, because EF Core treats it as read-only after the row was saved. `PropertiesToUpdate` that includes a CLR discriminator property throws an `InvalidOperationException` ("... is the discriminator. It is read-only after it has been saved ..."). `Exclude` of a CLR discriminator property has no effect.
+* **Type mismatch:** The library does not check the type of the existing row. When an entity has another type than the existing row with the same key, the discriminator keeps the old type, and the columns are written as described above. The caller is responsible for passing entities of the type of the existing rows.
+* **Selecting columns:** `IEntityPropertiesProvider.Include` and `IEntityPropertiesProvider.Exclude` accept a member of a derived type through a cast, for example `s => ((Circle)s).Radius`. The `as` operator works as well, and the cast can be used inside an anonymous object. A member of one sibling type selects the shared column for all rows. A cast member in `KeyProperties` (`propertiesToMatchOn`) throws a `NotSupportedException`, because the key columns are declared on the root type of the hierarchy. A cast member throws a `NotSupportedException` when the entity type has no discriminator.
+* **Invalid rows:** An entity whose type is not a concrete type of the collection type throws an `InvalidOperationException`. The type is checked while the rows are sent. Therefore an invalid row in the middle of the input fails after the earlier rows were sent. The atomicity is the same as for every other exception of the source, for example a property getter that throws. PostgreSQL aborts the COPY as a whole. When the operation runs in its own transaction, the transaction is rolled back. A transaction of the caller keeps the rows that were sent until the caller rolls it back. On SQL Server, `SqlBulkCopy` without a transaction keeps the batches that were sent.
+* **Owned types:** The owned types of the base types of the collection type belong to the operation. Therefore an update through a derived type with an owned type on a base type throws a `NotSupportedException` ("Temp tables don't support owned entities.") on SQL Server, PostgreSQL and MySQL, as for every other owned type (see [Owned Entity Types](#owned-entity-types)). SQLite updates these owned types. An owned type that is declared on a derived type throws a `NotSupportedException` before the first statement on all providers.
+* **Shadow properties:** A shadow property other than the discriminator still needs an attached entity (see [Shadow Properties](#shadow-properties)).
+* **Other inheritance mappings:** Only TPH is supported. The bulk operations have no special handling and no check for table-per-type (TPT) and table-per-concrete-type (TPC) mappings. They handle such an entity type like an entity type without inheritance.
+
 # Bulk Update from Query
 
 Required NuGet Package (one of):

@@ -197,6 +197,10 @@ var options = new SqlServerBulkInsertOrUpdateOptions
 };
 ```
 
+## Custom properties provider (SQL Server)
+
+The SQL Server upsert builds the `UPDATE SET` part of the `MERGE` from the update list of `PropertiesToUpdate` (`GetPropertiesForUpdate`). A custom implementation of `IEntityPropertiesProvider` as `PropertiesToUpdate` can return a column in its update list that its insert and temp table lists (`GetPropertiesForInsert`, `GetPropertiesForTempTable`) do not contain. When both `PropertiesToInsert` and `PropertiesToUpdate` are set, the `MERGE` then fails with the SQL Server error "Invalid column name", because the column is missing in the temp table. Return every column of the update list also in the insert and temp table lists. The built-in providers (`Include`, `Exclude`) always do this.
+
 ## PostgreSQL: Conflict Do Nothing
 
 PostgreSQL uses `INSERT ... ON CONFLICT` for upserts. You can set `ConflictDoNothing` to silently skip conflicting rows instead of updating them.
@@ -242,6 +246,39 @@ Limits:
 * Another session can insert a row with the same key between the `UPDATE` and the `INSERT`. The `INSERT` then fails with error 1062, like a `MERGE` without `HOLDLOCK` on SQL Server.
 * When the `INSERT` fails inside a transaction of the caller, the rows of the `UPDATE` stay changed in that transaction. Roll back the transaction to undo them.
 * Duplicate keys in the input, keys wider than 3,072 bytes, XA transactions and the other limits of the staging table are described for the [bulk update](Bulk-Update#mysql-staging-table-result-and-limits). They apply to the upsert in the same way.
+
+# Table-per-hierarchy (TPH)
+
+Bulk upsert supports entity types that are mapped with [table-per-hierarchy (TPH)](https://learn.microsoft.com/en-us/ef/core/modeling/inheritance#table-per-hierarchy-and-discriminator-configuration). A collection that is typed as the base type can contain new and existing instances of all types of the hierarchy. The entities do not need to be attached to the `DbContext`.
+
+```csharp
+// "Circle" and "Rectangle" derive from "Shape"
+List<Shape> shapes =
+[
+   new Circle { Id = existingCircleId, Name = "c1", Radius = 5 },
+   new Rectangle { Id = Guid.NewGuid(), Name = "r1", Width = 6, Height = 7 }
+];
+
+// inserts the new rows with the discriminator and updates the existing rows without it
+await ctx.BulkInsertOrUpdateAsync(shapes);
+
+// members of derived types are selected through a cast
+await ctx.BulkInsertOrUpdateAsync(shapes,
+                                  propertiesToInsert: s => new { s.Id, s.Name, ((Circle)s).Radius },
+                                  propertiesToUpdate: s => ((Circle)s).Radius);
+```
+
+The following rules apply:
+
+* **Insert part:** The insert part follows the rules of [bulk insert](Bulk-Insert#table-per-hierarchy-tph). The default columns are the columns of all types of the hierarchy. The discriminator is always written, also when `PropertiesToInsert` does not name it. Its value is the value that the model configures for the type of the row; the value of a CLR discriminator property is never read.
+* **Update part:** The update part follows the rules of [bulk update](Bulk-Update#table-per-hierarchy-tph). The discriminator is never updated. `PropertiesToUpdate` that includes a CLR discriminator property throws an `InvalidOperationException`, and `Exclude` of a CLR discriminator property has no effect for the update part. A column that the type of a row does not have is set to `NULL`.
+* **Shared columns:** Two sibling types can map a property to the same column. Such a column appears once in every statement, also when `PropertiesToInsert` selects it through one sibling type and `PropertiesToUpdate` selects it through the other sibling type. Every row writes the property of its own type.
+* **Type mismatch:** The library does not check the type of the existing row. When an entity has another type than the existing row with the same key, the discriminator keeps the old type, and the columns are written as described above. The caller is responsible for passing entities of the type of the existing rows.
+* **Selecting columns:** `IEntityPropertiesProvider.Include` and `IEntityPropertiesProvider.Exclude` accept a member of a derived type through a cast, for example `s => ((Circle)s).Radius`. The `as` operator works as well. A cast member in `KeyProperties` (`propertiesToMatchOn`) throws a `NotSupportedException`.
+* **Invalid rows:** An entity whose type is not a concrete type of the collection type throws an `InvalidOperationException`. The type is checked while the rows are sent. Therefore an invalid row in the middle of the input fails after the earlier rows were sent. The atomicity is the same as for every other exception of the source, for example a property getter that throws. PostgreSQL aborts the COPY as a whole. When the operation runs in its own transaction, the transaction is rolled back. A transaction of the caller keeps the rows that were sent until the caller rolls it back. On SQL Server, `SqlBulkCopy` without a transaction keeps the batches that were sent.
+* **Owned types:** The owned types of the base types of the collection type belong to the operation. Therefore an upsert through a derived type with an owned type on a base type throws a `NotSupportedException` ("Temp tables don't support owned entities.") on SQL Server, PostgreSQL and MySQL, as for every other owned type (see [Owned Entity Types](#owned-entity-types)). SQLite handles these owned types like the owned types of the collection type. An owned type that is declared on a derived type throws a `NotSupportedException` before the first statement on all providers.
+* **Shadow properties:** A shadow property other than the discriminator still needs an attached entity (see [Shadow Properties](#shadow-properties)).
+* **Other inheritance mappings:** Only TPH is supported. The bulk operations have no special handling and no check for table-per-type (TPT) and table-per-concrete-type (TPC) mappings. They handle such an entity type like an entity type without inheritance.
 
 # Limitations
 

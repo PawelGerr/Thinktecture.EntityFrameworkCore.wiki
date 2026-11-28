@@ -255,6 +255,53 @@ await ctx.BulkInsertAsync(customersToInsert, options);
 
 **Packet size.** The library does not estimate `max_allowed_packet` (64 MB by default). A statement that is larger fails with the error of MySqlConnector. Reduce `MaxParametersPerStatement` or raise `max_allowed_packet` in this case.
 
+# Table-per-hierarchy (TPH)
+
+Bulk insert supports entity types that are mapped with [table-per-hierarchy (TPH)](https://learn.microsoft.com/en-us/ef/core/modeling/inheritance#table-per-hierarchy-and-discriminator-configuration). A collection that is typed as the base type can contain instances of all types of the hierarchy. The entities do not need to be attached to the `DbContext`, and the collection is written in one pass.
+
+```csharp
+public class Shape
+{
+   public Guid Id { get; set; }
+   public string Name { get; set; }
+}
+
+public class Circle : Shape
+{
+   public int Radius { get; set; }
+}
+
+public class Rectangle : Shape
+{
+   public int Width { get; set; }
+   public int Height { get; set; }
+}
+
+List<Shape> shapes =
+[
+   new Circle { Id = Guid.NewGuid(), Name = "c1", Radius = 3 },
+   new Rectangle { Id = Guid.NewGuid(), Name = "r1", Width = 4, Height = 5 }
+];
+
+// writes the columns of all types of the hierarchy and the discriminator
+await ctx.BulkInsertAsync(shapes);
+
+// a member of a derived type is selected through a cast
+await ctx.BulkInsertAsync(shapes, s => new { s.Id, s.Name, ((Circle)s).Radius });
+```
+
+The following rules apply:
+
+* **Columns:** The default columns are the columns of the type of the collection, of its base types and of its derived types. Two sibling types can map a property to the same column. Such a shared column is written once, and every row writes the property of its own type. A column that the type of a row does not have gets `NULL`.
+* **Type of a row:** The type of every entity is resolved like `SaveChanges` does it. It is the entity type of the CLR type, or of the nearest CLR base class that is mapped. Therefore an instance of an unmapped subclass is written as its nearest mapped type.
+* **Discriminator:** The discriminator is always written, also when `PropertiesToInsert` does not name it. Its value is the value that the model configures for the type of the row. The library never reads the value of a CLR discriminator property or of the change tracker. Therefore a wrong value in a CLR discriminator property is replaced with the value of the model. This rule is stricter than the rule of `SaveChanges`, which writes a value that is set.
+* **Selecting columns:** `IEntityPropertiesProvider.Include` and `IEntityPropertiesProvider.Exclude` accept a member of a derived type through a cast, for example `s => ((Circle)s).Radius`. The `as` operator works as well, and the cast can be used inside an anonymous object. A member of one sibling type selects the shared column for all rows. `Exclude` of a CLR discriminator property throws an `InvalidOperationException`. A cast member throws a `NotSupportedException` when the entity type has no discriminator. A user-defined conversion and a cast to an unrelated type throw a `NotSupportedException` ("Complex projections are not supported.").
+* **Invalid rows:** An entity whose type is not a concrete type of the collection type throws an `InvalidOperationException`. Examples are an instance whose nearest mapped type is abstract, and an instance of a sibling type when the collection is typed as a type in the middle of the hierarchy. The type is checked while the rows are sent. Therefore an invalid row in the middle of the input fails after the earlier rows were sent. The atomicity is the same as for every other exception of the source, for example a property getter that throws. PostgreSQL aborts the COPY as a whole. When the operation runs in its own transaction, the transaction is rolled back. A transaction of the caller keeps the rows that were sent until the caller rolls it back. On SQL Server, `SqlBulkCopy` without a transaction keeps the batches that were sent.
+* **Owned types:** Owned types that are declared on the type of the collection or on one of its base types are written. An owned type that is declared on a derived type throws a `NotSupportedException` before the first row is written.
+* **Shadow properties:** A shadow property other than the discriminator still needs an attached entity (see [Shadow Properties](#shadow-properties)).
+* **Custom data reader factory:** A replaced `IEntityDataReaderFactory` must implement the overload `Create<T>(DbContext, IEntityType, IEnumerable<T>, IReadOnlyList<PropertyWithNavigations>, bool)`. Otherwise a TPH entity type throws a `NotSupportedException`. Entity types without a discriminator work with the other overload alone.
+* **Other inheritance mappings:** Only TPH is supported. The bulk operations have no special handling and no check for table-per-type (TPT) and table-per-concrete-type (TPC) mappings. They handle such an entity type like an entity type without inheritance.
+
 # Limitations
 
 ## Default values
