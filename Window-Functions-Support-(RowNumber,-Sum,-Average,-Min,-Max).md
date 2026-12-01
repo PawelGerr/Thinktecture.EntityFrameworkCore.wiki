@@ -37,6 +37,25 @@ var services = new ServiceCollection()
                                //           options => options.AddWindowFunctionsSupport())
 ```
 
+### Relation to AddBulkOperationSupport
+
+The registrations `AddWindowFunctionsSupport` and `AddBulkOperationSupport` are independent of each other. `EF.Functions.RowNumber` and the other window functions are translated only when `AddWindowFunctionsSupport` is registered. `AddBulkOperationSupport` does not enable the window functions, and the window functions do not require it. You can combine both registrations on one options builder.
+
+``` csharp
+builder.UseSqlServer("conn-string",
+                     sqlOptions => sqlOptions.AddBulkOperationSupport().AddWindowFunctionsSupport());
+```
+
+`AsSubQuery()` works with either registration.
+
+### Skip and Take
+
+The registration does not change the translation of `Skip` and `Take`. The library adds no `ROW_NUMBER` to them. On SQL Server, EF Core still generates `OFFSET ... FETCH NEXT` for a query with `OrderBy`, `Skip` and `Take`. The library emits `ROW_NUMBER` only for `EF.Functions.RowNumber`. Use `RowNumber` when you need an explicit row number, for example for paging per partition.
+
+### AddRowNumberSupport (versions up to 10.x)
+
+Up to 10.x, `AddRowNumberSupport` on the options builder of SQL Server and SQLite is an obsolete alias that enables the same feature. Version 11.0 removed it. Call `AddWindowFunctionsSupport` instead. See [Versions and EF Core compatibility](Home#versions-and-ef-core-compatibility).
+
 ## 2. Use Extension methods `RowNumber`, `Sum`, `Average`, `Min`, `Max`
 
 ### 2.1 RowNumber with `ORDER BY` only
