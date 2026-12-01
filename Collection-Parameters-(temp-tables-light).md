@@ -7,9 +7,12 @@ Required Nuget Package:
 
 Converts a collection of values or complex objects to an `IQueryable<T>`.
 
+The library does not use table-valued parameters (TVP), and it needs no user-defined table type. The collection is sent as one JSON parameter, see [Behind the scenes](#behind-the-scenes).
+
 * [Configuration](#configuration)
 * [Usage](#usage)
 * [Behind the scenes](#behind-the-scenes)
+* [Collection parameters, table-valued parameters and temp tables](#collection-parameters-table-valued-parameters-and-temp-tables)
 
 # Configuration
 
@@ -57,6 +60,7 @@ AddCollectionParameterSupport(
 The types have to be introduced to EF before using them.
 Use `ConfigureScalarCollectionParameter` for introduction and configuration of primitive values like `Guid`, `string`, etc.
 Use `ConfigureComplexCollectionParameter` for introduction and configuration of (complex) objects.
+The configuration callback sets the column type (the type mapping) of the values, for example with `HasPrecision` or `HasColumnType`.
 
 > Remarks: Collection parameters for primitive types like `int`, `Guid`, `bool`, `decimal`, `string`, etc. are registered automatically.
 
@@ -175,6 +179,25 @@ var services = new ServiceCollection()
                                //                                npgsqlOptions.AddCollectionParameterSupport(jsonSerializerOptions);
                                //                          })
 ```
+
+# Collection parameters, table-valued parameters and temp tables
+
+The library does not use table-valued parameters (TVP), so the database needs no user-defined table type. A collection parameter sends the values as one JSON parameter instead.
+
+| | EF Core `Contains` with a list | Collection parameter | Temp table |
+|---|---|---|---|
+| What is sent | Depends on the provider and on the EF Core version. SQL Server: one JSON parameter (`OPENJSON`) with EF Core 8 and 9; one parameter per value by default with EF Core 10 and newer. PostgreSQL: one array parameter (`= ANY`). | One JSON parameter with the values, on every supported provider and in every EF Core version. | The DDL of the temp table plus a bulk insert of the rows. |
+| Values | Primitive values | Primitive values or objects with several columns | Entities or values with several columns |
+| Use in the query | `Contains` | `IQueryable<T>` for `Contains` and `Join`; `DISTINCT` by default (`applyDistinct`) | `IQueryable<T>`, usable in several queries on the same connection |
+| Index or primary key | No | No | Yes, see [primary key creation](Temp-Tables#primary-key-creation) (`PrimaryKeyCreation`) |
+| Setup and cleanup | None | `AddCollectionParameterSupport`, registration of complex types (`ConfigureComplexCollectionParameter`), nothing to dispose | `AddBulkOperationSupport`, dispose the temp table |
+| Providers | A feature of EF Core, see the row "What is sent" | SQL Server, PostgreSQL, MySQL | SQL Server, PostgreSQL, MySQL, SQLite |
+
+* A list of primitive values in one query: use EF Core's `Contains`, for example `.Where(e => ids.Contains(e.Id))`.
+* A join against a list, or a list of objects with several columns: use a collection parameter. It needs no DDL, and it has no index.
+* A primary key or an index is needed, or the set is used in several queries: use a [temp table](Temp-Tables).
+
+The section [Choosing the right approach](Home#choosing-the-right-approach) of the home page gives the same guidance together with the other features. EF Core describes the translation of parameterized collections and the method `UseParameterizedCollectionMode` in [What's New in EF Core 10](https://learn.microsoft.com/en-us/ef/core/what-is-new/ef-core-10.0/whatsnew).
 
 # MySQL specifics
 
