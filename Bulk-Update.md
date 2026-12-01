@@ -201,9 +201,14 @@ The bulk update is implemented via `MERGE` command on SQL Server. The table hint
 ```csharp
 var options = new SqlServerBulkUpdateOptions
 {
-  MergeTableHints = { SqlServerTableHintLimited.HoldLock, SqlServerTableHintLimited.RowLock }
+  // HoldLock is in the list by default
+  MergeTableHints = { SqlServerTableHintLimited.RowLock }
 };
 ```
+
+`MergeTableHints` contains `SqlServerTableHintLimited.HoldLock` by default, see [SQL Server: MERGE statement, result and limits](Bulk-Upsert-(Insert-or-Update)#sql-server-merge-statement-result-and-limits).
+
+The bulk update runs the `MERGE` of the upsert without the `WHEN NOT MATCHED` branch. The rules for `NULL` keys, for duplicate keys that match existing rows and for the transaction of the `DbContext` in [SQL Server: MERGE statement, result and limits](Bulk-Upsert-(Insert-or-Update)#sql-server-merge-statement-result-and-limits) apply to the bulk update as well.
 
 ## Typical SqlBulkCopy options (SQL Server)
 
@@ -216,11 +221,12 @@ var options = new SqlServerBulkUpdateOptions
   {
      BatchSize = 5_000,
      EnableStreaming = true,
-     BulkCopyTimeout = TimeSpan.FromSeconds(5),
-     SqlBulkCopyOptions = SqlBulkCopyOptions.Default
+     BulkCopyTimeout = TimeSpan.FromSeconds(5)
   }
 };
 ```
+
+The default of `TempTableOptions.SqlBulkCopyOptions` is `SqlBulkCopyOptions.KeepIdentity`. Keep this flag when you add other flags, for example `SqlBulkCopyOptions.KeepIdentity | SqlBulkCopyOptions.TableLock`. Without it, SQL Server generates new values for a key column that is an identity column (for example an `int` key by convention, or `UseIdentityColumn()`), and the `MERGE` then matches other rows or no rows.
 
 ## MySQL: staging table, result and limits
 

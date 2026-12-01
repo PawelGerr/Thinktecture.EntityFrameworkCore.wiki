@@ -84,10 +84,14 @@ Available members: `KeepIdentity`, `KeepDefaults`, `HoldLock`, `IgnoreConstraint
 `NoLock`, `NoWait`, `PagLock`, `ReadCommitted`, `ReadCommittedLock`, `ReadPast`, `RepeatableRead`,
 `RowLock`, `Serializable`, `Snapshot`, `TabLock`, `TabLockx`, `UpdLock`, `XLock`.
 
+`MergeTableHints` contains `SqlServerTableHintLimited.HoldLock` by default, see
+[SQL Server: MERGE statement, result and limits](Bulk-Upsert-(Insert-or-Update)#sql-server-merge-statement-result-and-limits).
+
 ```csharp
 var options = new SqlServerBulkInsertOrUpdateOptions
               {
-                 MergeTableHints = { SqlServerTableHintLimited.HoldLock }
+                 // HoldLock is in the list by default
+                 MergeTableHints = { SqlServerTableHintLimited.RowLock }
               };
 await myDbContext.BulkInsertOrUpdateAsync(entities, options);
 ```

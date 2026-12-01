@@ -191,6 +191,8 @@ var options = new SqlServerBulkInsertOptions
 };
 ```
 
+With the default `SqlBulkCopyOptions.Default`, SQL Server generates the value of an identity column and ignores the value of the entity. `SqlBulkCopyOptions.KeepIdentity` writes the value of the entity. The bulk operations return the number of rows and do not set generated values on the entities.
+
 ## PostgreSQL-specific options
 
 PostgreSQL uses the `COPY` command internally for maximum performance.

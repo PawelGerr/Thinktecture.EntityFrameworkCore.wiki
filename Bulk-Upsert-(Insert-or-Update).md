@@ -14,6 +14,7 @@ Allows bulk-upsert of entities.
   * [Insert-only](#insert-only)
   * [MERGE table hints (SQL Server)](#merge-table-hints-sql-server)
   * [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-sql-server)
+  * [SQL Server: MERGE statement, result and limits](#sql-server-merge-statement-result-and-limits)
   * [PostgreSQL: Conflict Do Nothing](#postgresql-conflict-do-nothing)
   * [MySQL: statements, result and limits](#mysql-statements-result-and-limits)
 * [Limitations](#limitations)
@@ -176,9 +177,12 @@ The bulk upsert is implemented via `MERGE` command on SQL Server. The table hint
 ```csharp
 var options = new SqlServerBulkInsertOrUpdateOptions
 {
-  MergeTableHints = { SqlServerTableHintLimited.HoldLock, SqlServerTableHintLimited.RowLock }
+  // HoldLock is in the list by default
+  MergeTableHints = { SqlServerTableHintLimited.RowLock }
 };
 ```
+
+`MergeTableHints` contains `SqlServerTableHintLimited.HoldLock` by default, see [SQL Server: MERGE statement, result and limits](#sql-server-merge-statement-result-and-limits).
 
 ## Typical SqlBulkCopy options (SQL Server)
 
@@ -191,15 +195,61 @@ var options = new SqlServerBulkInsertOrUpdateOptions
   {
      BatchSize = 5_000,
      EnableStreaming = true,
-     BulkCopyTimeout = TimeSpan.FromSeconds(5),
-     SqlBulkCopyOptions = SqlBulkCopyOptions.Default
+     BulkCopyTimeout = TimeSpan.FromSeconds(5)
   }
 };
 ```
 
+The default of `TempTableOptions.SqlBulkCopyOptions` is `SqlBulkCopyOptions.KeepIdentity`. Keep this flag when you add other flags, for example `SqlBulkCopyOptions.KeepIdentity | SqlBulkCopyOptions.TableLock`. Without it, SQL Server generates new values for a key column that is an identity column (for example an `int` key by convention, or `UseIdentityColumn()`), and the `MERGE` then matches other rows or no rows.
+
 ## Custom properties provider (SQL Server)
 
 The SQL Server upsert has the following limit for an entity type without a discriminator. The `UPDATE SET` part of the `MERGE` comes from the update list of `PropertiesToUpdate` (`GetPropertiesForUpdate`). The temp table that holds the rows gets its columns from the temp table lists (`GetPropertiesForTempTable`) of `PropertiesToInsert` and of `PropertiesToUpdate`. A custom implementation of `IEntityPropertiesProvider` as `PropertiesToUpdate` can return a column in its update list that neither temp table list contains. When `PropertiesToInsert` is set as well, the `MERGE` then fails with the SQL Server error "Invalid column name", because the column is missing in the temp table. Without `PropertiesToInsert`, the temp table has all columns. Return every column of the update list also in the temp table list and in the insert list (`GetPropertiesForInsert`), which fills the temp table. The built-in providers (`Include`, `Exclude`) always do this. Entity types with a discriminator (TPH) are not affected, because their temp table gets every column of the update list.
+
+## SQL Server: MERGE statement, result and limits
+
+SQL Server writes the entities into a temp table with `SqlBulkCopy` and then changes the target table with one `MERGE` statement:
+
+```sql
+MERGE INTO [Customers] WITH (HOLDLOCK) AS d
+USING [#Customers_1] AS s ON (d.[Id] = s.[Id])
+WHEN MATCHED THEN
+	UPDATE SET d.[FirstName] = s.[FirstName], d.[LastName] = s.[LastName]
+WHEN NOT MATCHED THEN
+	INSERT ([Id], [FirstName], [LastName])
+	VALUES (s.[Id], s.[FirstName], s.[LastName]);
+```
+
+* The [bulk update](Bulk-Update#merge-table-hints-sql-server) runs the same `MERGE` without the `WHEN NOT MATCHED` branch.
+* The return value is the number of rows that the `MERGE` changes: the updated rows plus the inserted rows.
+* The operation does not write generated values, for example identity values, back into the entities.
+* `HOLDLOCK` is the default table hint of `SqlServerBulkInsertOrUpdateOptions` and `SqlServerBulkUpdateOptions`. `MergeTableHints` is a list that already contains it, so add only other hints. `new SqlServerBulkInsertOrUpdateOptions(holdLockDuringMerge: false)` creates the upsert options without it, and `MergeTableHints.Remove(SqlServerTableHintLimited.HoldLock)` removes it from the list. Options of another type that are passed to the SQL Server upsert are converted without `HOLDLOCK`.
+* When `HoldLock` is added to the list again, the statement contains the hint twice. SQL Server accepts this, but the entry is not needed.
+* The rows are matched by `d.[Key] = s.[Key]` for every key column. For a nullable key property, the condition also matches two `NULL` values (`OR d.[Key] IS NULL AND s.[Key] IS NULL`). Therefore an entity with a `NULL` key updates the rows whose key is `NULL`, and it is not inserted as a new row.
+* The key columns need no unique index in the target table, because the rows are matched by a join.
+* The library starts no transaction on SQL Server. `SqlBulkCopy` and the `MERGE` use the current transaction of the `DbContext`. Without a transaction of the caller, only the single `MERGE` changes the target table, and SQL Server executes it as one atomic statement.
+* The bulk insert and the upsert take part in an ambient `TransactionScope` that is created with `TransactionScopeAsyncFlowOption.Enabled`. A scope without `Complete()` rolls them back.
+* The upsert is one `MERGE` statement. A bulk update and a following bulk insert are two operations. The caller needs a transaction to make them atomic, and the caller must split the list, because `BulkInsertAsync` does not skip existing keys.
+
+Duplicate keys in the input: the temp table has no primary key by default, so the library does not reject duplicate keys. Deduplicate the input by the key before the call. Otherwise the `MERGE` behaves as follows:
+
+* Two entities that match the same row: the `MERGE` fails with SQL Server error 8672, and the row keeps its values.
+* Two new entities with the same primary key: the `MERGE` fails with SQL Server error 2627 at the primary key of the target table, and no row is inserted.
+* Two new entities with the same value of a key (`KeyProperties`) that is not unique in the target table: both entities are inserted.
+* One entity that matches several rows through a key that is not unique: all matching rows are updated, and nothing is inserted.
+
+Limits:
+
+* With the default column lists, the upsert of an entity whose key is an identity column fails with the `SqlException` "Cannot insert explicit value for identity column in table '...' when IDENTITY_INSERT is set to OFF.", because the `INSERT` part writes the key column. Set `PropertiesToInsert` without the identity column:
+
+```csharp
+var options = new SqlServerBulkInsertOrUpdateOptions
+{
+  PropertiesToInsert = IEntityPropertiesProvider.Include<Customer>(c => new { c.FirstName, c.LastName })
+};
+```
+
+* The default `SqlBulkCopyOptions.KeepIdentity` of the temp table must stay set for a key that is an identity column, see [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-sql-server).
 
 ## PostgreSQL: Conflict Do Nothing
 
