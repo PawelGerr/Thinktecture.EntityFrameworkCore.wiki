@@ -155,7 +155,7 @@ TableNameProvider = IBulkOperationTableNameProvider.ForRootEntityWithDefaultName
 
 ### Owned types in separate tables
 
-SQLite bulk update writes owned types that are mapped to their own table (`OwnsOne(...).ToTable(...)`, `OwnsMany(...)`) to separate tables. `ForRootEntity` throws an `InvalidOperationException` when the operation reaches such an owned type. Rows of the root table may already be written at that point. Use `IBulkOperationTableNameProvider.Create` or implement `IBulkOperationTableNameProvider` to redirect the tables of the entity and of its owned types.
+SQLite bulk update writes owned types that are mapped to their own table (`OwnsOne(...).ToTable(...)`, `OwnsMany(...)`) to separate tables. `ForRootEntity` throws an `InvalidOperationException` when the operation reaches such an owned type. Without a transaction of the caller, SQLite rolls back the rows that were written before. Inside a transaction of the caller, these rows stay until the caller rolls back. Use `IBulkOperationTableNameProvider.Create` or implement `IBulkOperationTableNameProvider` to redirect the tables of the entity and of its owned types.
 
 `Create` builds a provider from a delegate. The delegate is called for the root entity type and for every owned entity type that is mapped to a separate table. This example appends `_Archive` to the table name of the model:
 
@@ -189,7 +189,7 @@ await ctx.BulkUpdateAsync(customersToUpdate, options);
 ```
 
 * The options `TableName` and `Schema` are obsolete. They override the table of the root entity only, and a part that is `null` keeps the value of the EF Core model. They throw when the operation reaches an owned type in a separate table. Setting `TableName` or `Schema` replaces `TableNameProvider`, and setting `TableNameProvider` clears `TableName` and `Schema`. The last assignment wins. Replace `TableName = "X"` by `ForRootEntityWithDefaultSchema("X")`, `Schema = "s"` by `ForRootEntityWithDefaultName("s")`, and both options together by `ForRootEntity("X", "s")`. These replacements keep the behavior of the options, with one exception: `TableName` alone on a temp table entity uses the schema that the EF Core model returns for it (`entityType.GetSchema()`), but `ForRootEntityWithDefaultSchema` throws for it. Use `ForRootEntity(tableName, schema)` for temp table entities. `ForRootEntity("X")` drops the schema of the EF Core model.
-* The library does not wrap the writes of the root table and of the owned tables in a transaction. If the operation fails at an owned table after the root rows were written, the root rows stay in the table unless the caller started a transaction (`ctx.Database.BeginTransactionAsync()`). SQLite starts a transaction for performance when none is active, but callers should not rely on it for atomicity.
+* SQLite runs the whole operation, including the owned tables, in its own transaction when the `DbContext` has no current transaction, and an error rolls this transaction back. Inside a transaction of the caller, the written rows stay until the caller rolls back.
 * SQL Server, PostgreSQL and MySQL bulk update do not support owned types, see [Owned Entity Types](#owned-entity-types). Therefore `TableNameProvider` is called for the root entity type only.
 
 ## MERGE table hints (SQL Server)
