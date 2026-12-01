@@ -50,11 +50,11 @@ builder.UseSqlServer("conn-string",
 
 ### Skip and Take
 
-The registration does not change the translation of `Skip` and `Take`. The library adds no `ROW_NUMBER` to them. On SQL Server, EF Core still generates `OFFSET ... FETCH NEXT` for a query with `OrderBy`, `Skip` and `Take`. The library emits `ROW_NUMBER` only for `EF.Functions.RowNumber`. Use `RowNumber` when you need an explicit row number, for example for paging per partition.
+`AddWindowFunctionsSupport` does not change the translation of `Skip` and `Take`. The library adds no `ROW_NUMBER` to them. On SQL Server, EF Core still generates `OFFSET ... FETCH NEXT` for a query with `OrderBy`, `Skip` and `Take`. The library emits `ROW_NUMBER` only for `EF.Functions.RowNumber`. Use `RowNumber` when you need an explicit row number, for example for paging per partition.
 
 ### AddRowNumberSupport (versions up to 10.x)
 
-Up to 10.x, `AddRowNumberSupport` on the options builder of SQL Server and SQLite is an obsolete alias that enables the same feature. Version 11.0 removed it. Call `AddWindowFunctionsSupport` instead. See [Versions and EF Core compatibility](Home#versions-and-ef-core-compatibility).
+From version 7.3 to 10.x, `AddRowNumberSupport` on the options builder of SQL Server and SQLite is an obsolete alias that enables the same feature. Version 11.0 removed it. Call `AddWindowFunctionsSupport` instead. See [Versions and EF Core compatibility](Home#versions-and-ef-core-compatibility).
 
 ## 2. Use Extension methods `RowNumber`, `Sum`, `Average`, `Min`, `Max`
 

@@ -7,7 +7,7 @@ They work well together: the skill ships a concise, opinionated decision guide a
 The repository [PawelGerr/agent-skills](https://github.com/PawelGerr/agent-skills) contains an AI agent skill for this library. The skill is a self-contained package of project knowledge that AI coding agents (Claude Code, Cursor, and others) load on demand.
 
 * **Name:** `thinktecture-entityframeworkcore`
-* **Purpose:** Teaches the agent how to **consume** these EF Core extension packages in an application — picking the right API and generating idiomatic, provider-correct (SQL Server / PostgreSQL / MySQL / SQLite) usage.
+* **Purpose:** Teaches the agent how to **consume** these EF Core extension packages in an application. It helps the agent to pick the right API and to generate idiomatic usage that is correct for the provider (SQL Server / PostgreSQL / MySQL / SQLite).
 * **Location:** It lives under [`skills/thinktecture-entityframeworkcore`](https://github.com/PawelGerr/agent-skills/tree/main/skills/thinktecture-entityframeworkcore) in the repository `PawelGerr/agent-skills`.
 * **Structure:** A top-level `SKILL.md` (the decision guide the agent reads first) plus a `references/` folder with deeper, feature-specific pages.
 
@@ -42,7 +42,7 @@ Optional flags:
 
 | Flag | Effect |
 |------|--------|
-| *(none)* | Installs at **project** scope into `.claude/skills/` (the default) |
+| *(none)* | Installs at **project** scope (the default), for Claude Code into `.claude/skills/` |
 | `-g` | Installs at **user** scope (global, available across projects) |
 | `-a claude-code` | Targets a specific agent (e.g. `claude-code`) |
 | `-y` | Skips interactive prompts |

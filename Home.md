@@ -59,7 +59,7 @@ Most features are opt-in and are enabled by a registration method such as `AddBu
 
 ## Versions and EF Core compatibility
 
-The major version of the packages equals the major version of Entity Framework Core. The column "Provider packages" names the packages without the prefix `Thinktecture.EntityFrameworkCore.`.
+Since version 7.0, the major version of the packages equals the major version of EF Core. Versions 1.x, 2.x, 3.x and 4.x target EF Core 2.2, 3.1, 5 and 6. The column "Provider packages" names the packages without the prefix `Thinktecture.EntityFrameworkCore.`.
 
 | Version | EF Core | Target framework | Provider packages | Notes |
 |---------|---------|------------------|-------------------|-------|
@@ -67,7 +67,7 @@ The major version of the packages equals the major version of Entity Framework C
 | 10.x | EF Core 10 | `net10.0` | `SqlServer`, `Sqlite`, `Sqlite.Core` since 10.0.1, `PostgreSQL` since 10.1.0, `MySql` since 10.6.0 | TPH support since 10.6.0 |
 | 11.x | EF Core 11 | `net11.0` | `SqlServer`, `PostgreSQL`, `MySql`, `Sqlite`, `Sqlite.Core` | `AddRowNumberSupport` and the `*.Testing` packages are removed |
 
-Up to 10.x, `AddRowNumberSupport` is an obsolete alias of `AddWindowFunctionsSupport`, and the packages `Thinktecture.EntityFrameworkCore.Testing`, `.SqlServer.Testing` and `.Sqlite.Testing` exist. Version 11.0 removed both. Older versions follow the same rule, for example 8.x for EF Core 8. This wiki describes the newest version. A difference of an older version is named where it exists.
+From version 7.3 to 10.x, `AddRowNumberSupport` is an obsolete alias of `AddWindowFunctionsSupport`. The packages `Thinktecture.EntityFrameworkCore.Testing`, `.SqlServer.Testing` and `.Sqlite.Testing` exist up to version 10.x. Version 11.0 removed the alias and these packages. This wiki describes the newest version. A difference of an older version is named where it exists.
 
 ## Choosing the right approach
 

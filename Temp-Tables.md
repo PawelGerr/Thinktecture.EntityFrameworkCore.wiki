@@ -487,7 +487,7 @@ The following rules apply:
 
 * Use keyless entities for temp tables, otherwise EF enables change tracking. To prevent unexpected behavior, the temp table query (i.e. `IQueryable<T>`) will come with `AsNoTracking()`.
 * Use new classes specifically made for temp tables instead of (re)using the real entities.
-* When the query only needs a list of values or of small objects and no index, a collection parameter is the lighter alternative. See [Collection parameters, table-valued parameters and temp tables](Collection-Parameters-(temp-tables-light)#collection-parameters-table-valued-parameters-and-temp-tables).
+* When the query only needs a list of values or of objects with several columns and no index, a collection parameter is the lighter alternative. See [Collection parameters, table-valued parameters and temp tables](Collection-Parameters-(temp-tables-light)#collection-parameters-table-valued-parameters-and-temp-tables).
 
 For broader guidance on how temp tables and the other bulk features interact with the change tracker, see [DbContext Lifetime and Change-Tracking](DbContext-Lifetime-and-Change-Tracking#temp-tables-and-change-tracking).
 

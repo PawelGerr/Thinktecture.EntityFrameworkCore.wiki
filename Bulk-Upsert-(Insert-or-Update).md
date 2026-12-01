@@ -221,7 +221,7 @@ WHEN NOT MATCHED THEN
 ```
 
 * The [bulk update](Bulk-Update#merge-table-hints-sql-server) runs the same `MERGE` without the `WHEN NOT MATCHED` branch.
-* The return value is the number of rows that the `MERGE` changes: the updated rows plus the inserted rows.
+* The return value is the number of rows that the `MERGE` updates or inserts: the updated rows plus the inserted rows.
 * The operation does not write generated values, for example identity values, back into the entities.
 * `HOLDLOCK` is the default table hint of `SqlServerBulkInsertOrUpdateOptions` and `SqlServerBulkUpdateOptions`. `MergeTableHints` is a list that already contains it, so add only other hints. `new SqlServerBulkInsertOrUpdateOptions(holdLockDuringMerge: false)` creates the upsert options without it, and `MergeTableHints.Remove(SqlServerTableHintLimited.HoldLock)` removes it from the list. Options of another type that are passed to the SQL Server upsert are converted without `HOLDLOCK`.
 * When `HoldLock` is added to the list again, the statement contains the hint twice. SQL Server accepts this, but the entry is not needed.
