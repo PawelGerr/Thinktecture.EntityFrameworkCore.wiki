@@ -14,10 +14,16 @@ Allows bulk-insert of entities.
   * [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-sql-server)
   * [PostgreSQL-specific options](#postgresql-specific-options)
   * [MySQL-specific options](#mysql-specific-options)
+* [Table-per-hierarchy (TPH)](#table-per-hierarchy-tph)
 * [Bulk Insert from Query](#bulk-insert-from-query)
+  * [Usage](#usage-1)
   * [Constants, variables, and expressions](#constants-variables-and-expressions)
   * [Complex types](#complex-types)
+  * [Table override](#table-override-1)
+  * [Generated SQL](#generated-sql)
 * [Limitations](#limitations)
+  * [Default values](#default-values)
+  * [Shadow Properties](#shadow-properties)
 
 ## Enable bulk-insert support
 
@@ -253,7 +259,7 @@ await ctx.BulkInsertAsync(customersToInsert, options);
 * `CommandTimeout` limits the single `LOAD DATA` statement, that is the complete insert. On the default INSERT path it limits each statement.
 * When the server has `local_infile=OFF`, every call fails, and MySqlConnector keeps the data reader of the failed call, together with its entities, in memory until the process ends. The library cannot prevent this, because it can check only `AllowLoadLocalInfile` of the connection string. Enable `local_infile` on the server before you register bulk copy.
 
-**Transactions.** When the caller has no transaction, bulk insert, bulk update and bulk upsert start their own transaction. When a statement fails, the library rolls back this transaction, so no row of the operation stays in the table. Inside a transaction of the caller, also inside an ambient `TransactionScope`, the operations use that transaction. A `TransactionScope` without `TransactionOptions` uses the isolation level `Serializable`, and MySqlConnector applies this level to the MySQL session, also for XA transactions. Therefore all statements inside such a scope run with SERIALIZABLE, which takes more locks. Pass `new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted }` or another level to the `TransactionScope` to select the level.
+**Transactions (MySQL).** When the caller has no transaction, the MySQL bulk insert, bulk update and bulk upsert start their own transaction. When a statement fails, the library rolls back this transaction, so no row of the operation stays in the table. Inside a transaction of the caller, also inside an ambient `TransactionScope`, the operations use that transaction. A `TransactionScope` without `TransactionOptions` uses the isolation level `Serializable`, and MySqlConnector applies this level to the MySQL session, also for XA transactions. Therefore all statements inside such a scope run with SERIALIZABLE, which takes more locks. Pass `new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted }` or another level to the `TransactionScope` to select the level.
 
 **Packet size.** The library does not estimate `max_allowed_packet` (64 MB by default). A statement that is larger fails with the error of MySqlConnector. Reduce `MaxParametersPerStatement` or raise `max_allowed_packet` in this case.
 
@@ -305,44 +311,11 @@ The following rules apply:
 * **Custom data reader factory:** A replaced `IEntityDataReaderFactory` must implement the overload `Create<T>(DbContext, IEntityType, IEnumerable<T>, IReadOnlyList<PropertyWithNavigations>, bool)`. Otherwise a TPH entity type throws a `NotSupportedException`. Entity types without a discriminator work with the overload without `IEntityType` alone.
 * **Other inheritance mappings:** Only TPH is supported. The bulk operations have no special handling and no check for table-per-type (TPT) and table-per-concrete-type (TPC) mappings. They handle such an entity type like an entity type without inheritance.
 
-# Limitations
-
-## Default values
-
-Depending on the database you may hit some limitations when using default values. The limitations are applied to both the default values defined using `HasDefaultValueSql` and `HasDefaultValue`.
-
-```csharp
-modelBuilder.Entity<Customer>(builder =>
-{
-    builder.Property(e => e.StringProperyWithSqlDefaultValue).HasDefaultValueSql("'foo'");
-    builder.Property(e => e.StringPropertyWithDefaultValue).HasDefaultValue("bar");
-});
-```
-
-The Entity Framework Core is able to handle default values properly because every entity is handled individually. Generating individual SQL statements during *bulk insert* would contradict the whole idea of this feature.
-
-Possible solutions:
-* Provide all values explicitly (i.e. don't depend on the database or EF to set default values)
-* Don't insert entities as a whole, skip the properties with default values
-
-### MS SQL Server
-
-It is not possible to trigger the default value constraint of the SQL Server if the column is `NOT NULL`
-
-* If the corresponding .NET-Property is a reference type (like a `string`) then `SqlBulkCopy` will throw a `InvalidOperationException` with a message `Column 'MyStringColumn' does not allow DBNull.Value.`
-* If the corresponding .NET-Property is a not-nullable struct (like an `int`) then the value is written to the database as-is, i.e. if the .NET-value is `0` then `0` is written into database. The same is true for a `Guid`, i.e. an empty `Guid` stays `00000000-0000-0000-0000-000000000000`.
-
-If the column allows `NULL` then .NET-Value `null` will trigger the default value constraint, i.e. we get the expected result.
-
-### SQLite
-
-With SQLite the default value constraint doesn't trigger when trying to send `null / NULL / DBNull.Value` to both `NULL` and `NOT NULL` columns. The only way to trigger the constraint is not to insert the corresponding property alltogether.
-
-## Bulk Insert from Query
+# Bulk Insert from Query
 
 Use `BulkInsertAsync` with an `IQueryable<TSource>` to insert rows from a server-side query without materializing data client-side. This generates `INSERT INTO ... SELECT ... FROM (subquery)`.
 
-### Usage
+## Usage
 
 ```csharp
 // Insert from a temp table
@@ -368,7 +341,7 @@ var affectedRows = await ctx.Set<ArchivedCustomer>().BulkInsertAsync(
         .Map(e => e.Email, f => f.Email));
 ```
 
-### Constants, variables, and expressions
+## Constants, variables, and expressions
 
 Value selectors support constants, captured variables, static members (e.g. smart-enum values like `Status.Published`), and arithmetic expressions in addition to source property access. A value selector that is evaluated completely on the client is bound as an auto-generated SQL parameter (named `__insert_const_0`, `__insert_const_1`, etc.), for example a constant, a captured variable, a static member, `captured == null ? 0 : captured.Count` or a `new` expression. A constant inside a larger expression is rendered as a SQL literal. Every subtree of the value selector that does not depend on the lambda parameter is evaluated once on the client, for example a method call on a captured value such as `captured.Name.Trim()`. Other expressions are translated to SQL by EF Core. Values of types with a value converter on the target property (e.g. smart enums) are converted using that converter. This also holds for a client value inside an expression that EF Core translates, for example a branch of a conditional whose test uses a column: `f => f.Count > 15 ? Status.Published : Status.Draft` renders the converted values in the `CASE` expression. A conditional inside the source query (`Select(x => new { Status = x.Count > 15 ? Status.Published : Status.Draft })` with `.Map(e => e.Status, f => f.Status)`) is translated as part of the source query and does not get the converter of the target column; write such a conditional in `Map`.
 
@@ -416,7 +389,7 @@ On MySQL, a captured `TimeSpan` that is rendered as a literal is written as `TIM
 
 On MySQL, `EF.Parameter(list)` in the source query needs `EnablePrimitiveCollectionsSupport()` of the provider Microting.EntityFrameworkCore.MySql. Without it, the query fails with "... Primitive collections support has not been enabled.", also as a plain EF Core query. A captured list and a [collection parameter](Collection-Parameters-(temp-tables-light)) work without this setting.
 
-### Complex types
+## Complex types
 
 Since version 10.6.0, the target selector of `Map` can reach a member of a [complex type](https://learn.microsoft.com/en-us/ef/core/modeling/complex-types) that is mapped with `ComplexProperty`. The complex type can be a class or a struct, and complex types can be nested. The example uses the following entity:
 
@@ -483,7 +456,7 @@ The following cases are not supported:
 
 EF Core cannot bind a nested complex type to a constructor parameter. Therefore the members of a nested complex type need a setter or an `init` accessor.
 
-#### Nullable complex properties
+### Nullable complex properties
 
 A nullable (optional) complex property can be mapped as a whole. The complex type can be a class or a struct. The library writes it in the same way as `SaveChanges`:
 
@@ -549,7 +522,7 @@ Nesting is supported in both directions: a nullable complex property inside a re
 
 `BulkInsertAsync` with a collection of entities writes a nullable complex property in the same way. A required (non-nullable) complex property of a class type can be `null` on the entity. In this case, the library writes `NULL` into every member column, and the database rejects the value for a `NOT NULL` column. `SaveChanges` throws an exception in this case as well.
 
-### Table override
+## Table override
 
 ```csharp
 // SQL Server
@@ -581,7 +554,7 @@ await ctx.Set<Customer>().BulkInsertAsync(sourceQuery, mapBuilder, options);
 
 The provider is called for the target entity type only. `schema == null` means that no schema is emitted, so the database uses its default schema. On MySQL, a schema follows the `SchemaBehavior` rule of [Table override](#table-override). The options `TableName` and `Schema` are obsolete, see [Table override](#table-override).
 
-### Generated SQL
+## Generated SQL
 
 All four providers generate the same structure (only identifier quoting differs):
 
@@ -607,6 +580,39 @@ FROM (
   <source_query>
 ) AS s;
 ```
+
+# Limitations
+
+## Default values
+
+Depending on the database you may hit some limitations when using default values. The limitations are applied to both the default values defined using `HasDefaultValueSql` and `HasDefaultValue`.
+
+```csharp
+modelBuilder.Entity<Customer>(builder =>
+{
+    builder.Property(e => e.StringProperyWithSqlDefaultValue).HasDefaultValueSql("'foo'");
+    builder.Property(e => e.StringPropertyWithDefaultValue).HasDefaultValue("bar");
+});
+```
+
+The Entity Framework Core is able to handle default values properly because every entity is handled individually. Generating individual SQL statements during *bulk insert* would contradict the whole idea of this feature.
+
+Possible solutions:
+* Provide all values explicitly (i.e. don't depend on the database or EF to set default values)
+* Don't insert entities as a whole, skip the properties with default values
+
+### MS SQL Server
+
+It is not possible to trigger the default value constraint of the SQL Server if the column is `NOT NULL`
+
+* If the corresponding .NET-Property is a reference type (like a `string`) then `SqlBulkCopy` will throw a `InvalidOperationException` with a message `Column 'MyStringColumn' does not allow DBNull.Value.`
+* If the corresponding .NET-Property is a not-nullable struct (like an `int`) then the value is written to the database as-is, i.e. if the .NET-value is `0` then `0` is written into database. The same is true for a `Guid`, i.e. an empty `Guid` stays `00000000-0000-0000-0000-000000000000`.
+
+If the column allows `NULL` then .NET-Value `null` will trigger the default value constraint, i.e. we get the expected result.
+
+### SQLite
+
+With SQLite the default value constraint doesn't trigger when trying to send `null / NULL / DBNull.Value` to both `NULL` and `NOT NULL` columns. The only way to trigger the constraint is not to insert the corresponding property alltogether.
 
 ## Shadow Properties
 

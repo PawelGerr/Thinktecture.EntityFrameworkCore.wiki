@@ -1,5 +1,7 @@
 The entity-based bulk operations and the temp tables support entity inheritance with the mapping table-per-hierarchy (TPH). With TPH, the base type and all derived types of a hierarchy are stored in one table, and a discriminator column stores the type of each row. One call writes a collection that is typed as the base type and contains instances of the base type and of its derived types. The [EF Core documentation](https://learn.microsoft.com/en-us/ef/core/modeling/inheritance#table-per-hierarchy-and-discriminator-configuration) describes how to configure TPH and the discriminator.
 
+The support for TPH exists since version 10.6.0 (EF Core 10) and 11.0.0 (EF Core 11), see [Versions and EF Core compatibility](Home#versions-and-ef-core-compatibility).
+
 * [Supported operations](#supported-operations)
 * [Model of the examples](#model-of-the-examples)
 * [How it works](#how-it-works)
