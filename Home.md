@@ -11,16 +11,85 @@
 [![Thinktecture.EntityFrameworkCore.Sqlite.Core](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.Sqlite.Core.svg?label=Thinktecture.EntityFrameworkCore.Sqlite.Core&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.Sqlite.Core/)  
 [![Thinktecture.EntityFrameworkCore.Sqlite](https://img.shields.io/nuget/vpre/Thinktecture.EntityFrameworkCore.Sqlite.svg?label=Thinktecture.EntityFrameworkCore.Sqlite&maxAge=3600)](https://www.nuget.org/packages/Thinktecture.EntityFrameworkCore.Sqlite/)  
 
-These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/ef/core/) by a few features to make it easier to work with EF or to get more performance in some special cases.
+Thinktecture.EntityFrameworkCore is a set of NuGet packages that extend [Entity Framework Core](https://docs.microsoft.com/en-us/ef/core/) for relational databases. The features are bulk insert, bulk update and bulk upsert of entities, bulk insert and bulk update from a query, temp tables, collection parameters, window functions, bitwise aggregates (PostgreSQL, MySQL), table hints, nested transactions, truncate, queries across databases (tenant databases), the change of the default schema at runtime, and migration helpers. There is no CLI tool and no dotnet tool. All public extension methods are in the namespace `Thinktecture`.
 
-## Supported Providers
+## Packages
 
-| Provider | Package                                        |
-|----------|------------------------------------------------|
-| SQL Server | `Thinktecture.EntityFrameworkCore.SqlServer`   |
-| PostgreSQL (Npgsql) | `Thinktecture.EntityFrameworkCore.PostgreSQL` |
-| MySQL (Microting; MariaDB is not tested) | `Thinktecture.EntityFrameworkCore.MySql` |
-| SQLite | `Thinktecture.EntityFrameworkCore.Sqlite`      |
+| Package | Purpose | Depends on | Install it directly? |
+|---------|---------|------------|----------------------|
+| `Thinktecture.EntityFrameworkCore.SqlServer` | Features for SQL Server | `Thinktecture.EntityFrameworkCore.BulkOperations`, `Microsoft.EntityFrameworkCore.SqlServer` | Yes |
+| `Thinktecture.EntityFrameworkCore.PostgreSQL` | Features for PostgreSQL (Npgsql) | `Thinktecture.EntityFrameworkCore.BulkOperations`, `Npgsql.EntityFrameworkCore.PostgreSQL` | Yes |
+| `Thinktecture.EntityFrameworkCore.MySql` | Features for MySQL (MariaDB is not tested) | `Thinktecture.EntityFrameworkCore.BulkOperations`, `Microting.EntityFrameworkCore.MySql` (MySqlConnector) | Yes |
+| `Thinktecture.EntityFrameworkCore.Sqlite` | Features for SQLite, with the native SQLite library | `Thinktecture.EntityFrameworkCore.Sqlite.Core`, `Microsoft.EntityFrameworkCore.Sqlite` (brings the native SQLite library) | Yes |
+| `Thinktecture.EntityFrameworkCore.Sqlite.Core` | The SQLite implementation, without a native SQLite library | `Thinktecture.EntityFrameworkCore.BulkOperations`, `Microsoft.EntityFrameworkCore.Sqlite.Core` | Only for an application that brings its own SQLite build |
+| `Thinktecture.EntityFrameworkCore.BulkOperations` | Provider-independent contracts of the bulk operations, temp tables and collection parameters | `Thinktecture.EntityFrameworkCore.Relational` | No, the provider packages reference it |
+| `Thinktecture.EntityFrameworkCore.Relational` | Foundation of all packages | `Microsoft.EntityFrameworkCore.Relational` | No, the provider packages reference it |
+
+Install one provider package per database provider. The packages `SqlServer`, `PostgreSQL` and `MySql` reference `BulkOperations`, which references `Relational`. The package `Sqlite` references `Sqlite.Core`, which references `BulkOperations`.
+
+## Getting started
+
+Install the package of your database provider:
+
+```bash
+dotnet add package Thinktecture.EntityFrameworkCore.SqlServer
+```
+
+Enable the features that you use when you register the `DbContext`:
+
+```csharp
+using Thinktecture; // required for every extension below
+
+services.AddDbContext<MyDbContext>(builder => builder
+   .UseSqlServer(connectionString, sql => sql
+      .AddBulkOperationSupport()       // bulk insert/update/upsert, temp tables, truncate
+      .AddWindowFunctionsSupport()     // RowNumber, NTile, windowed aggregates
+      .AddCollectionParameterSupport() // pass a collection as a query parameter
+      .AddTableHintSupport())          // WithTableHints(...), SQL Server only
+   .AddNestedTransactionSupport());    // provider-independent, on the outer builder
+```
+
+Then call the feature, for example a bulk insert:
+
+```csharp
+await ctx.BulkInsertAsync(products);
+```
+
+Most features are opt-in and are enabled by a registration method such as `AddBulkOperationSupport`. The feature pages name the registration of each feature. PostgreSQL, MySQL and SQLite have the same methods on their options builders where the feature exists, see the feature lists in [Performance](#performance) and [Features](#features).
+
+## Versions and EF Core compatibility
+
+The major version of the packages equals the major version of Entity Framework Core. The column "Provider packages" names the packages without the prefix `Thinktecture.EntityFrameworkCore.`.
+
+| Version | EF Core | Target framework | Provider packages | Notes |
+|---------|---------|------------------|-------------------|-------|
+| 9.x | EF Core 9 | `net8.0`, since 9.1.0 also `net9.0` | `SqlServer`, `Sqlite` | |
+| 10.x | EF Core 10 | `net10.0` | `SqlServer`, `Sqlite`, `Sqlite.Core` since 10.0.1, `PostgreSQL` since 10.1.0, `MySql` since 10.6.0 | TPH support since 10.6.0 |
+| 11.x | EF Core 11 | `net11.0` | `SqlServer`, `PostgreSQL`, `MySql`, `Sqlite`, `Sqlite.Core` | `AddRowNumberSupport` and the `*.Testing` packages are removed |
+
+Up to 10.x, `AddRowNumberSupport` is an obsolete alias of `AddWindowFunctionsSupport`, and the packages `Thinktecture.EntityFrameworkCore.Testing`, `.SqlServer.Testing` and `.Sqlite.Testing` exist. Version 11.0 removed both. Older versions follow the same rule, for example 8.x for EF Core 8. This wiki describes the newest version. A difference of an older version is named where it exists.
+
+## Choosing the right approach
+
+### Writing many rows
+
+* The rows are in memory, for example in a `List<T>` or an array:
+  * Insert only: `ctx.BulkInsertAsync(entities)`, see [Bulk-Insert](Bulk-Insert).
+  * Update only: `ctx.BulkUpdateAsync(entities)`, see [Bulk-Update](Bulk-Update).
+  * Insert or update: `ctx.BulkInsertOrUpdateAsync(entities)`, see [Bulk-Upsert (Insert-or-Update)](Bulk-Upsert-(Insert-or-Update)).
+  * A list with base and derived entities of a table-per-hierarchy mapping: the same methods with one call for the whole list, see [Entity Inheritance (TPH)](Entity-Inheritance-(TPH)).
+* The rows are the result of a LINQ query, and they stay on the database server:
+  * Insert: `dbSet.BulkInsertAsync(sourceQuery, ...)`, see [Bulk Insert from Query](Bulk-Insert#bulk-insert-from-query).
+  * Update: `dbSet.BulkUpdateAsync(sourceQuery, ...)`, see [Bulk Update from Query](Bulk-Update#bulk-update-from-query).
+* Upsert, or a bulk update followed by a bulk insert: see [SQL Server: MERGE statement, result and limits](Bulk-Upsert-(Insert-or-Update)#sql-server-merge-statement-result-and-limits).
+
+### Passing a list into a query
+
+* A list of primitive values in one query: use EF Core's `Contains`, for example `.Where(e => ids.Contains(e.Id))`.
+* A join against a list, or a list of objects with several columns: use a [collection parameter](Collection-Parameters-(temp-tables-light)). It needs no DDL, and it has no index.
+* A primary key or an index is needed, or the set is used in several queries: use a [temp table](Temp-Tables).
+
+The section [Collection parameters, table-valued parameters and temp tables](Collection-Parameters-(temp-tables-light)#collection-parameters-table-valued-parameters-and-temp-tables) compares the three ways.
 
 ## Performance
 * [Temp-Tables](Temp-Tables) (SQL Server, PostgreSQL, MySQL, SQLite)
@@ -51,6 +120,12 @@ These libraries extend [Entity Framework Core](https://docs.microsoft.com/en-us/
 * [Migrations: identity column](Migrations-Identity-column) (SQL Server, PostgreSQL)
 * [Migrations: (non-)clustered PK](Migrations-(Non-)Clustered-PK-(SQL-Server)) (SQL Server)
 
+## Best Practices
+* [DbContext Lifetime and Change-Tracking](DbContext-Lifetime-and-Change-Tracking)
+
 ## Extensibility
 * [Adding custom IRelationalTypeMappingSourcePlugin](Adding-custom-IRelationalTypeMappingSourcePlugin)
 * [Adding custom IEvaluatableExpressionFilter](Adding-custom-IEvaluatableExpressionFilter)
+
+## AI Coding Assistants
+* [AI Coding Assistants (Skill, Context7)](AI-Coding-Assistants)
