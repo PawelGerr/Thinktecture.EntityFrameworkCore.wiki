@@ -480,7 +480,7 @@ The following rules apply:
 * **Names:** All types of one hierarchy share one sequence of temp table names. Therefore two temp tables of two types of one hierarchy get different names on one connection.
 * **Invalid rows:** An entity whose type is not a concrete type of the collection type throws an `InvalidOperationException`. The type is checked while the rows are sent. Therefore an invalid row in the middle of the input fails after the earlier rows were sent, with the atomicity of every other exception of the source.
 * **Owned types:** Temp tables do not support owned types (see [Owned Entity Types](#owned-entity-types)). The owned types of the base types of the collection type count as well, so a temp table of a derived type with an owned type on a base type throws a `NotSupportedException`. An owned type that is declared on a derived type throws a `NotSupportedException` as well.
-* **Shadow properties:** A shadow property other than the discriminator still needs an attached entity (see [Shadow Properties](#shadow-properties)).
+* **Shadow properties:** A shadow property other than the discriminator is read through `ctx.Entry(entity)` (see [Shadow Properties](#shadow-properties)).
 * **Other inheritance mappings:** Only TPH is supported. Temp tables have no special handling and no check for table-per-type (TPT) and table-per-concrete-type (TPC) mappings.
 
 # Recommendations
@@ -526,7 +526,7 @@ With SQLite the default value constraint doesn't trigger when trying to send `nu
 
 ## Shadow Properties
 
-If an entity has [shadow properties](https://docs.microsoft.com/en-us/ef/core/modeling/shadow-properties) then the entity must be attached to the corresponding `DbContext` to be able to access the properties.
+If an entity has [shadow properties](https://docs.microsoft.com/en-us/ef/core/modeling/shadow-properties), the library reads their values through `ctx.Entry(entity)` of the `DbContext` that runs the operation. Set the values with `ctx.Entry(entity).Property("Name").CurrentValue = value` on that `DbContext` before the call. The entity does not have to be added or attached. See [When the library reads the change tracker](DbContext-Lifetime-and-Change-Tracking#when-the-library-reads-the-change-tracker).
 
 ## Owned Entity Types
 
