@@ -226,7 +226,7 @@ var options = new SqlServerBulkUpdateOptions
 };
 ```
 
-The default of `TempTableOptions.SqlBulkCopyOptions` is `SqlBulkCopyOptions.KeepIdentity`. Keep this flag when you add other flags, for example `SqlBulkCopyOptions.KeepIdentity | SqlBulkCopyOptions.TableLock`. Without it, SQL Server generates new values for a key column that is an identity column (for example an `int` key by convention, or `UseIdentityColumn()`), and the `MERGE` then matches other rows or no rows.
+The default of `TempTableOptions.SqlBulkCopyOptions` is `SqlBulkCopyOptions.KeepIdentity`. Since 10.6.0 and 11.0.0, the library always adds `SqlBulkCopyOptions.KeepIdentity` to this value. Therefore the temp table keeps the key values of the entities, also when you set other flags, for example `SqlBulkCopyOptions.TableLock`. An older version uses the value as it is. The prerelease versions up to 10.6.0-beta05 and 11.0.0-beta03 use the value as it is as well. With such a version, keep the flag (`SqlBulkCopyOptions.KeepIdentity | SqlBulkCopyOptions.TableLock`), because without it SQL Server generates new values for a key column that is an identity column (for example an `int` key by convention, or `UseIdentityColumn()`), and the `MERGE` then matches other rows or no rows.
 
 ## MySQL: staging table, result and limits
 

@@ -375,9 +375,11 @@ var options = new SqlServerTempTableBulkInsertOptions
   BatchSize = 5_000,
   EnableStreaming = true,
   BulkCopyTimeout = TimeSpan.FromSeconds(5),
-  SqlBulkCopyOptions = SqlBulkCopyOptions.Default
+  SqlBulkCopyOptions = SqlBulkCopyOptions.Default // default
 };
 ```
+
+With the default `SqlBulkCopyOptions.Default`, SQL Server generates the value of an identity column of the temp table and ignores the value of the entity. A column of the temp table is an identity column when it is one in the EF Core model, for example an `int` key by convention, or `UseIdentityColumn()`. Set `SqlBulkCopyOptions.KeepIdentity` to write the value of the entity, for example when a query joins the temp table by this column.
 
 ## Reuse of the temp table within the same connection
 

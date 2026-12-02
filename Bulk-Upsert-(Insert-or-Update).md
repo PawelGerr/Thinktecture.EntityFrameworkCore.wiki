@@ -200,7 +200,7 @@ var options = new SqlServerBulkInsertOrUpdateOptions
 };
 ```
 
-The default of `TempTableOptions.SqlBulkCopyOptions` is `SqlBulkCopyOptions.KeepIdentity`. Keep this flag when you add other flags, for example `SqlBulkCopyOptions.KeepIdentity | SqlBulkCopyOptions.TableLock`. Without it, SQL Server generates new values for a key column that is an identity column (for example an `int` key by convention, or `UseIdentityColumn()`), and the `MERGE` then matches other rows or no rows.
+The default of `TempTableOptions.SqlBulkCopyOptions` is `SqlBulkCopyOptions.KeepIdentity`. Since 10.6.0 and 11.0.0, the library always adds `SqlBulkCopyOptions.KeepIdentity` to this value. Therefore the temp table keeps the key values of the entities, also when you set other flags, for example `SqlBulkCopyOptions.TableLock`. An older version uses the value as it is. The prerelease versions up to 10.6.0-beta05 and 11.0.0-beta03 use the value as it is as well. With such a version, keep the flag (`SqlBulkCopyOptions.KeepIdentity | SqlBulkCopyOptions.TableLock`), because without it SQL Server generates new values for a key column that is an identity column (for example an `int` key by convention, or `UseIdentityColumn()`), and the `MERGE` then matches other rows or no rows.
 
 ## Custom properties provider (SQL Server)
 
@@ -221,8 +221,9 @@ WHEN NOT MATCHED THEN
 ```
 
 * The [bulk update](Bulk-Update#merge-table-hints-sql-server) runs the same `MERGE` without the `WHEN NOT MATCHED` branch.
-* The return value is the number of rows that the `MERGE` updates or inserts: the updated rows plus the inserted rows.
+* The return value is the number of updated rows plus the number of inserted rows.
 * The operation does not write generated values, for example identity values, back into the entities.
+* With `PropertiesToInsert` without the identity column, the key value of an entity is used only to find its row, and a new row gets the identity value that SQL Server generates. The temp table keeps the key values of the entities, see [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-sql-server).
 * `HOLDLOCK` is the default table hint of `SqlServerBulkInsertOrUpdateOptions` and `SqlServerBulkUpdateOptions`. `MergeTableHints` is a list that already contains it, so add only other hints. `new SqlServerBulkInsertOrUpdateOptions(holdLockDuringMerge: false)` creates the upsert options without it, and `MergeTableHints.Remove(SqlServerTableHintLimited.HoldLock)` removes it from the list. Options of another type that are passed to the SQL Server upsert are converted without `HOLDLOCK`.
 * When `HoldLock` is added to the list again, the statement contains the hint twice. SQL Server accepts this, but the entry is not needed.
 * The rows are matched by `d.[Key] = s.[Key]` for every key column. For a nullable key property, the condition also matches two `NULL` values (`OR d.[Key] IS NULL AND s.[Key] IS NULL`). Therefore an entity with a `NULL` key updates the rows whose key is `NULL`. When such a row exists, the entity is not inserted as a new row.
@@ -238,6 +239,8 @@ Duplicate keys in the input: the temp table has no primary key by default, so th
 * Two new entities with the same value of a key (`KeyProperties`) that is not unique in the target table: both entities are inserted.
 * One entity that matches several rows through a key that is not unique: all matching rows are updated, and nothing is inserted.
 
+When `TempTableOptions.PrimaryKeyCreation` creates a primary key on the key columns, duplicate keys in the input fail before the `MERGE` runs: when the temp table is filled or when its primary key is created. This includes several new entities with Id 0 for an identity key.
+
 Limits:
 
 * With the default column lists, the upsert of an entity whose key is an identity column fails with the `SqlException` "Cannot insert explicit value for identity column in table '...' when IDENTITY_INSERT is set to OFF.", because the `INSERT` part writes the key column. Set `PropertiesToInsert` without the identity column:
@@ -248,8 +251,6 @@ var options = new SqlServerBulkInsertOrUpdateOptions
   PropertiesToInsert = IEntityPropertiesProvider.Include<Customer>(c => new { c.FirstName, c.LastName })
 };
 ```
-
-* The default `SqlBulkCopyOptions.KeepIdentity` of the temp table must stay set for a key that is an identity column, see [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-sql-server).
 
 ## PostgreSQL: Conflict Do Nothing
 
