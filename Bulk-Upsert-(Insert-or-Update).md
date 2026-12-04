@@ -305,6 +305,7 @@ Limits:
 * Another session can insert a row with the same key between the `UPDATE` and the `INSERT`. The `INSERT` then fails with error 1062, like a `MERGE` without `HOLDLOCK` on SQL Server.
 * When the `INSERT` fails inside a transaction of the caller, the rows of the `UPDATE` stay changed in that transaction. Roll back the transaction to undo them.
 * Duplicate keys in the input, keys wider than 3,072 bytes, XA transactions and the other limits of the staging table are described for the [bulk update](Bulk-Update#mysql-staging-table-result-and-limits). They apply to the upsert in the same way.
+* The name of the staging table is set with `MySqlBulkInsertOrUpdateOptions.TempTableOptions.TableNameProvider`, as described for the [bulk update](Bulk-Update#mysql-name-of-the-staging-table).
 
 # Table-per-hierarchy (TPH)
 

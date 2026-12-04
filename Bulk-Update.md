@@ -14,6 +14,7 @@ Allows bulk-update of entities.
   * [MERGE table hints (SQL Server)](#merge-table-hints-sql-server)
   * [Typical SqlBulkCopy options (SQL Server)](#typical-sqlbulkcopy-options-sql-server)
   * [MySQL: staging table, result and limits](#mysql-staging-table-result-and-limits)
+  * [MySQL: name of the staging table](#mysql-name-of-the-staging-table)
 * [Bulk Update from Query](#bulk-update-from-query)
   * [Usage](#usage-1)
   * [Constants, variables, and expressions](#constants-variables-and-expressions)
@@ -262,10 +263,54 @@ XA transactions: inside a `TransactionScope` with `UseXaTransactions=true` (the 
 
 Other limits:
 
-* The name of the staging table is the temp table name of the entity (`<table>_<n>`). An override table (`TableNameProvider`) with exactly this name fails with error 1137, and a very long table name can fail with error 1059.
+* By default, the name of the staging table is the temp table name of the entity (`<table>_<n>`). When the override table (`TableNameProvider`) or a table of the EF Core model has exactly this name, the operation throws a `NotSupportedException` before the first statement of the operation. For example, a model with the tables `Orders` and `Orders_1` cannot update `Orders` with the default name. A very long table name can fail with error 1059. In these cases, set another name with `TempTableOptions.TableNameProvider`, as described in [MySQL: name of the staging table](#mysql-name-of-the-staging-table).
 * A default expression of a staged column that references a column that is not part of the operation fails with error 1054.
 * When a table with the name of the staging table already exists on the connection, for example a temp table with `DropTableOnDispose = false`, the `CREATE` fails with error 1050. The operation does not drop the existing table, because that table does not belong to the operation.
 * The library is not tested with MariaDB, with MySQL versions below 8.0.19, with GTID together with statement-based binary logging, and with bulk copy into a table without insertable columns.
+
+## MySQL: name of the staging table
+
+By default, the staging table gets the temp table name of the entity (`<table>_<n>`), which `ReusingTempTableNameProvider` derives from the table name of the entity in the EF Core model. `TableNameProvider` of the options changes only the target table, not the staging table. Set `TempTableOptions.TableNameProvider` to an `ITempTableNameProvider` when the derived name cannot be used, for example when the table name of the model contains a placeholder that is replaced for the target table only, or when the derived name is too long.
+
+The library has no provider for a fixed name, so implement `ITempTableNameProvider`:
+
+```csharp
+using Microsoft.EntityFrameworkCore.Metadata;
+using Thinktecture.EntityFrameworkCore.TempTables;
+
+public sealed class StagingTableNameProvider(string name) : ITempTableNameProvider
+{
+   public ITempTableNameLease LeaseName(DbContext ctx, IEntityType entityType) => new Lease(name);
+
+   private sealed record Lease(string Name) : ITempTableNameLease
+   {
+      public void Dispose()
+      {
+      }
+   }
+}
+```
+
+```csharp
+var options = new MySqlBulkUpdateOptions
+{
+   TableNameProvider = IBulkOperationTableNameProvider.ForRootEntity("Customers_2026"),
+   TempTableOptions =
+   {
+      TableNameProvider = new StagingTableNameProvider("Customers_staging")
+   }
+};
+
+await ctx.BulkUpdateAsync(customersToUpdate, options);
+```
+
+`MySqlBulkInsertOrUpdateOptions` has the same `TempTableOptions`. The copy constructors of both options copy the provider. The operation disposes the lease of the name after the staging table is dropped.
+
+Rules for the name:
+
+* The name must be neither the name of the target table nor the name of a table of the EF Core model, because a MySQL temporary table hides the table with the same name for the connection. The operation throws a `NotSupportedException` for such a name before the first statement of the operation. The comparison ignores case, so a name that differs only in case is rejected as well.
+* Use a stable name. Every new name produces a new `INSERT` statement, and the statement of a full batch stays prepared on the connection, see [MySQL-specific options](Bulk-Insert#mysql-specific-options). A provider that returns a new name for every call (for example a name with a GUID) can reach the server limit `max_prepared_stmt_count` on a connection that stays open (error 1461).
+* When a table with the same name already exists on the connection, the `CREATE` fails with error 1050, see the limits above.
 
 # Table-per-hierarchy (TPH)
 
