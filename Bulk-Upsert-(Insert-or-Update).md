@@ -157,7 +157,7 @@ The example emits no schema. Pass `t.GetSchema()` as the second argument of `Bul
 
 ## Insert-only
 
-By providing 0 `PropertiesToUpdate ` the `UPDATE` part is skipped completely.
+Use the upsert with 0 `PropertiesToUpdate` to insert the rows whose key does not exist yet and to skip the existing rows without an error, like `INSERT ... ON CONFLICT DO NOTHING`. The `UPDATE` part is skipped completely, and the return value is the number of inserted rows. This works on all providers. The plain `BulkInsertAsync` does not skip existing keys.
 
 ```csharp
 var options = new SqlServerBulkInsertOrUpdateOptions
@@ -167,6 +167,14 @@ var options = new SqlServerBulkInsertOrUpdateOptions
 
 await ctx.BulkInsertOrUpdateAsync(customersToUpsert, options);
 ```
+
+The provider decides how the existing rows are skipped:
+
+* SQL Server writes a `MERGE` without `WHEN MATCHED`.
+* PostgreSQL and SQLite write `ON CONFLICT (<keys>) DO NOTHING`. The key columns need a unique index or a unique constraint, otherwise PostgreSQL throws error 42P10.
+* MySQL skips the `UPDATE` statement.
+
+An update set that contains only key columns counts as empty, because key columns are never updated. Therefore an entity whose columns are all key columns, for example the join entity of a many-to-many relationship, is inserted only. Before version 10.6.0, PostgreSQL rejected an empty update set with error 42601 (`syntax error at end of input`). Use `ConflictDoNothing = true` for older versions.
 
 ## MERGE table hints (SQL Server)
 
@@ -254,7 +262,7 @@ var options = new SqlServerBulkInsertOrUpdateOptions
 
 ## PostgreSQL: Conflict Do Nothing
 
-PostgreSQL uses `INSERT ... ON CONFLICT` for upserts. You can set `ConflictDoNothing` to silently skip conflicting rows instead of updating them.
+PostgreSQL uses `INSERT ... ON CONFLICT` for upserts. You can set `ConflictDoNothing` to silently skip conflicting rows instead of updating them. The result is the same as with an empty `PropertiesToUpdate` (see [Insert-only](#insert-only)). With `ConflictDoNothing = true`, the operation ignores `PropertiesToUpdate`.
 
 ```csharp
 var options = new NpgsqlBulkInsertOrUpdateOptions
