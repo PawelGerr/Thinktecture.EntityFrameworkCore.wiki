@@ -20,7 +20,7 @@ How the bulk operations, temp tables, and *from-query* features of this library 
 
 ## TL;DR
 
-* **Every bulk operation bypasses the change tracker.** Bulk insert/update/upsert, temp-table inserts, and the *from-query* variants write straight to the database and return only the number of affected rows. They never call `Add` or `Attach` and never change the state of an entity. In two cases the library reads the change tracker; see [When the library reads the change tracker](#when-the-library-reads-the-change-tracker).
+* **Every bulk operation bypasses the change tracker.** Bulk insert/update/upsert, temp-table inserts, and the *from-query* variants write straight to the database and return the number of affected rows. Bulk update and upsert return the affected rows instead when a projection `output` is passed, see [Bulk Operation Output](Bulk-Operation-Output). The returned entities are new instances that the context does not track. The operations never call `Add` or `Attach` and never change the state of an entity. In two cases the library reads the change tracker; see [When the library reads the change tracker](#when-the-library-reads-the-change-tracker).
 * Because of that, **`ChangeTracker.Clear()` is *not* required for a bulk operation to be correct.** The samples call it between demo sections purely as a reset — *"as an alternative to create a new one"*.
 * Clearing the tracker (or scoping a fresh `DbContext`) only matters in the adjacent scenarios below: mixing bulk writes with regular `SaveChanges` work, re-querying rows you just bulk-modified, and long-lived contexts that accumulate tracked entities.
 * For reads from temp tables, prefer **keyless** temp-table-specific entity classes — those are never tracked.

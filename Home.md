@@ -64,7 +64,7 @@ Since version 7.0, the major version of the packages equals the major version of
 | Version | EF Core | Target framework | Provider packages | Notes |
 |---------|---------|------------------|-------------------|-------|
 | 9.x | EF Core 9 | `net8.0`, since 9.1.0 also `net9.0` | `SqlServer`, `Sqlite` | |
-| 10.x | EF Core 10 | `net10.0` | `SqlServer`, `Sqlite`, `Sqlite.Core` since 10.0.1, `PostgreSQL` since 10.1.0, `MySql` since 10.6.0 | TPH support since 10.6.0 |
+| 10.x | EF Core 10 | `net10.0` | `SqlServer`, `Sqlite`, `Sqlite.Core` since 10.0.1, `PostgreSQL` since 10.1.0, `MySql` since 10.6.0 | TPH support and bulk operation output since 10.6.0 |
 | 11.x | EF Core 11 | `net11.0` | `SqlServer`, `PostgreSQL`, `MySql`, `Sqlite`, `Sqlite.Core` | `AddRowNumberSupport` and the `*.Testing` packages are removed |
 
 From version 7.3 to 10.x, `AddRowNumberSupport` is an obsolete alias of `AddWindowFunctionsSupport`. The packages `Thinktecture.EntityFrameworkCore.Testing`, `.SqlServer.Testing` and `.Sqlite.Testing` exist up to version 10.x. Version 11.0 removed the alias and these packages. This wiki describes the newest version. A difference of an older version is named where it exists.
@@ -78,6 +78,7 @@ From version 7.3 to 10.x, `AddRowNumberSupport` is an obsolete alias of `AddWind
   * Update only: `ctx.BulkUpdateAsync(entities)`, see [Bulk-Update](Bulk-Update).
   * Insert or update: `ctx.BulkInsertOrUpdateAsync(entities)`, see [Bulk-Upsert (Insert-or-Update)](Bulk-Upsert-(Insert-or-Update)).
   * A list with base and derived entities of a table-per-hierarchy mapping: the same methods with one call for the whole list, see [Entity Inheritance (TPH)](Entity-Inheritance-(TPH)).
+  * Update or upsert, and the changed rows are needed back: `ctx.BulkUpdateAsync(entities, options, output)` or `ctx.BulkInsertOrUpdateAsync(entities, options, output)`, see [Bulk Operation Output](Bulk-Operation-Output).
 * The rows are the result of a LINQ query, and they stay on the database server:
   * Insert: `dbSet.BulkInsertAsync(sourceQuery, ...)`, see [Bulk Insert from Query](Bulk-Insert#bulk-insert-from-query).
   * Update: `dbSet.BulkUpdateAsync(sourceQuery, ...)`, see [Bulk Update from Query](Bulk-Update#bulk-update-from-query).
@@ -97,6 +98,7 @@ The section [Collection parameters, table-valued parameters and temp tables](Col
 * [Bulk-Update](Bulk-Update) (SQL Server, PostgreSQL, MySQL, SQLite)
 * [Bulk-Upsert (Insert-or-Update)](Bulk-Upsert-(Insert-or-Update)) (SQL Server, PostgreSQL, MySQL, SQLite)
 * [Entity Inheritance (TPH) in bulk operations and temp tables](Entity-Inheritance-(TPH)) (SQL Server, PostgreSQL, MySQL, SQLite)
+* [Bulk Operation Output: return the affected rows of bulk update and upsert](Bulk-Operation-Output) (SQL Server, PostgreSQL, MySQL, SQLite)
 * [Truncate Tables](Truncate-Tables) (SQL Server, PostgreSQL, MySQL, SQLite)
 * [Bulk Update from Query](Bulk-Update#bulk-update-from-query) (SQL Server, PostgreSQL, MySQL, SQLite)
 * [Bulk Insert from Query](Bulk-Insert#bulk-insert-from-query) (SQL Server, PostgreSQL, MySQL, SQLite)

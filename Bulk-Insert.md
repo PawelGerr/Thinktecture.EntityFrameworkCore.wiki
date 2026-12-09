@@ -197,7 +197,7 @@ var options = new SqlServerBulkInsertOptions
 };
 ```
 
-With the default `SqlBulkCopyOptions.Default`, SQL Server generates the value of an identity column and ignores the value of the entity. `SqlBulkCopyOptions.KeepIdentity` writes the value of the entity. The bulk operations return the number of rows and do not set generated values on the entities.
+With the default `SqlBulkCopyOptions.Default`, SQL Server generates the value of an identity column and ignores the value of the entity. `SqlBulkCopyOptions.KeepIdentity` writes the value of the entity. The bulk insert returns the number of rows and does not set generated values on the entities. Bulk update and upsert return the number of affected rows, or the affected rows with a projection `output`, see [Bulk Operation Output](Bulk-Operation-Output).
 
 ## PostgreSQL-specific options
 

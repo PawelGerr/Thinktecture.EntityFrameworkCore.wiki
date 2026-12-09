@@ -8,6 +8,7 @@ Allows bulk-update of entities.
 
 * [Enable bulk-update support](#enable-bulk-update-support)
 * [Usage](#usage)
+  * [Return the affected rows](#return-the-affected-rows)
 * [Bulk Update Options](#bulk-update-options)
   * [Update subset of properties only](#update-subset-of-properties-only)
   * [Table override](#table-override)
@@ -79,6 +80,19 @@ await ctx.BulkUpdateAsync(new[] { customer },
                           propertiesToUpdate: c => c.FirstName,
                           propertiesToMatchOn: c => c.Id);
 ```
+
+## Return the affected rows
+
+Pass a projection `output` to return the updated rows instead of their number. The result contains one item per updated row, and the database returns only the columns that the projection reads. This works on SQL Server, PostgreSQL, MySQL and SQLite.
+
+```csharp
+// PostgreSQL: NpgsqlBulkUpdateOptions, MySQL: MySqlBulkUpdateOptions, SQLite: SqliteBulkUpdateOptions
+IBulkUpdateOptions options = new SqlServerBulkUpdateOptions();
+
+var updated = await ctx.BulkUpdateAsync(customersToUpdate, options, row => new { row.New.Id, row.New.FirstName });
+```
+
+The page [Bulk Operation Output](Bulk-Operation-Output) describes the generated SQL, the SQL Server overload with the values before the update, and the rules and limits. The upsert has the same feature, see [Bulk-Upsert: Return the affected rows](Bulk-Upsert-(Insert-or-Update)#return-the-affected-rows).
 
 # Bulk Update Options
 

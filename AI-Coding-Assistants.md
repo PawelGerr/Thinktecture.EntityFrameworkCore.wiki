@@ -18,6 +18,7 @@ The skill helps agents choose and implement the library's features:
 * Bulk Insert, Bulk Update, and Bulk Insert-or-Update (Upsert)
 * Bulk Insert from Query and Bulk Update from Query
 * Entity inheritance (TPH) in bulk operations and temp tables
+* Bulk operation output: the affected rows of bulk update and upsert
 * Temp tables (all-in-one and two-step workflows)
 * Collection parameters (temp-tables *light*)
 * Window functions (`RowNumber`, `NTile`, and aggregates)
