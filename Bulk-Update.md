@@ -83,7 +83,7 @@ await ctx.BulkUpdateAsync(new[] { customer },
 
 ## Return the affected rows
 
-Pass a projection `output` to return the updated rows instead of their number. The result contains one item per updated row, and the database returns only the columns that the projection reads. This works on SQL Server, PostgreSQL, MySQL and SQLite.
+Pass a projection `output` to return the updated rows instead of their number. The result contains one item per updated row, and the database returns only the columns that the projection and the constructor of the entity need. This works on SQL Server, PostgreSQL, MySQL and SQLite.
 
 ```csharp
 // PostgreSQL: NpgsqlBulkUpdateOptions, MySQL: MySqlBulkUpdateOptions, SQLite: SqliteBulkUpdateOptions
@@ -92,7 +92,9 @@ IBulkUpdateOptions options = new SqlServerBulkUpdateOptions();
 var updated = await ctx.BulkUpdateAsync(customersToUpdate, options, row => new { row.New.Id, row.New.FirstName });
 ```
 
-The page [Bulk Operation Output](Bulk-Operation-Output) describes the generated SQL, the SQL Server overload with the values before the update, and the rules and limits. The upsert has the same feature, see [Bulk-Upsert: Return the affected rows](Bulk-Upsert-(Insert-or-Update)#return-the-affected-rows).
+The order of the result is not defined. Add `row.RowNumber` to the projection to get the zero-based position of the input entity of each result.
+
+On SQL Server, the model must declare the triggers of the table, see [SQL Server: OUTPUT clause and triggers](Bulk-Operation-Output#sql-server-output-clause-and-triggers). The page [Bulk Operation Output](Bulk-Operation-Output) describes the generated SQL, the SQL Server overload with the values before the update, and the rules and limits. The upsert has the same feature, see [Bulk-Upsert: Return the affected rows](Bulk-Upsert-(Insert-or-Update)#return-the-affected-rows).
 
 # Bulk Update Options
 
