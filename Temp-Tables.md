@@ -530,6 +530,12 @@ With SQLite the default value constraint doesn't trigger when trying to send `nu
 
 If an entity has [shadow properties](https://docs.microsoft.com/en-us/ef/core/modeling/shadow-properties), the library reads their values through `ctx.Entry(entity)` of the `DbContext` that runs the operation. Set the values with `ctx.Entry(entity).Property("Name").CurrentValue = value` on that `DbContext` before the call. The entity does not have to be added or attached. See [When the library reads the change tracker](DbContext-Lifetime-and-Change-Tracking#when-the-library-reads-the-change-tracker).
 
+## System columns (PostgreSQL)
+
+An entity can map a [system column](https://www.postgresql.org/docs/current/ddl-system-columns.html), for example `xmin` through a `uint` property with `[Timestamp]` or `IsRowVersion()`, or `tableoid`. The temp table is created without such a column, because PostgreSQL adds the system columns to every table.
+
+Therefore `tempTable.Query` returns the system columns of the temp table and not the values of the inserted entities. Do not use such a property in a join or in a comparison with another table, because the result is wrong and no exception is thrown. To compare the original value, store it in an ordinary column of a separate temp table entity.
+
 ## Owned Entity Types
 
 [Owned entity types](https://docs.microsoft.com/en-us/ef/core/modeling/owned-entities) are not supported.

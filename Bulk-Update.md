@@ -746,6 +746,12 @@ The Entity Framework Core is able to handle default values properly because ever
 
 If an entity has [shadow properties](https://docs.microsoft.com/en-us/ef/core/modeling/shadow-properties), the library reads their values through `ctx.Entry(entity)` of the `DbContext` that runs the operation. Set the values with `ctx.Entry(entity).Property("Name").CurrentValue = value` on that `DbContext` before the call. The entity does not have to be added or attached. See [When the library reads the change tracker](DbContext-Lifetime-and-Change-Tracking#when-the-library-reads-the-change-tracker).
 
+## System columns (PostgreSQL)
+
+An entity can map a [system column](https://www.postgresql.org/docs/current/ddl-system-columns.html), for example `xmin` through a `uint` property with `[Timestamp]` or `IsRowVersion()`. Bulk update does not write the column and does not use it as a concurrency token. An entity with an outdated value overwrites the row without an exception. Use `SaveChanges` when you need the concurrency check.
+
+A system column in `KeyProperties` throws a `NotSupportedException` before the first statement.
+
 ## Owned Entity Types
 
 [Owned entity types](https://docs.microsoft.com/en-us/ef/core/modeling/owned-entities) are supported by SQLite only:
