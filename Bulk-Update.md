@@ -481,7 +481,7 @@ On MySQL, `EF.Parameter(list)` in the source query needs `EnablePrimitiveCollect
 
 ## Complex types
 
-Since version 10.6.0, the target selector of `Set` can reach a member of a [complex type](https://learn.microsoft.com/en-us/ef/core/modeling/complex-types) that is mapped with `ComplexProperty`. The complex type can be a class or a struct, and complex types can be nested.
+Since versions 10.6.0 and 11.0.0, the target selector of `Set` can reach a member of a [complex type](https://learn.microsoft.com/en-us/ef/core/modeling/complex-types) that is mapped with `ComplexProperty`. The complex type can be a class or a struct, and complex types can be nested.
 
 ```csharp
 public readonly record struct TimestampPair(long ReceivedAt, long MessageTimestamp);
